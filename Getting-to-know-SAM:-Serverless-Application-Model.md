@@ -1,7 +1,8 @@
-Serverless applications are more than just functions. The typical serverless application reacts to events from other parts of the infrastructure and needs access to additional resources such as databases and APIs. It is ill-advised to manually handle this coordination. Efficiently managing these configuration concerns requires tooling and that’s where the AWS Serverless Application Model or SAM comes in.
+Serverless applications are more than just functions. The typical serverless application reacts to events from other parts of the infrastructure and needs access to additional resources such as databases and APIs. It is ill-advised to manually handle this coordination. Efficiently managing these configuration concerns requires tooling and that’s where the AWS [Serverless Application Model](https://aws.amazon.com/serverless/sam/) or SAM comes in.
 
-AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is an extension of CloudFormation, AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
+AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is an extension of [CloudFormation](https://aws.amazon.com/cloudformation/), AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
 
+```yaml
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: 'AWS::Serverless-2016-10-31'
 Resources:
@@ -11,16 +12,20 @@ Resources:
       CodeUri: build/myfunction.zip
       Handler: hello
       Runtime: go1.x
+```
 
 The above template defines a `MyFunction` resource as a function whose executable code is stored in a local `build` folder and whose handler `hello` will be called when an event triggers the function’s execution.
 
 The SAM CLI tool makes handling the generation and validation of your SAM templates easier. It also provides a local Lambda-like environment you can use to test your functions locally before deploying them to the cloud. It wraps a few of the AWS CLI commands that use CloudFormation to package and deploy your applications as well. Invoking the SAM CLI tool looks like this:
 
+```
 $ sam init --runtime go1.x --name myproject
 [+] Initializing project structure...
 [SUCCESS] - Read myproject/README.md for further instructions on how to proceed
 [*] Project initialization is now complete
+```
 
+```
 $ cd myproject
 
 $ tree .
@@ -33,7 +38,9 @@ $ tree .
 └── template.yaml
 
 1 directory, 5 files
+```
 
+```
 $ cat template.yaml
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
@@ -77,5 +84,6 @@ Outputs:
   HelloWorldFunctionIamRole:
     Description: "Implicit IAM Role created for Hello World function"
     Value: !GetAtt HelloWorldFunctionRole.Arn
+```
 
-This default `template.yaml`file generated sets up some boilerplate to demonstrate how to declare functions and supporting resources. We won’t go through this one in detail but instead assemble our own piece by piece for the application we’re building.
+This default `template.yaml` file generated sets up some boilerplate to demonstrate how to declare functions and supporting resources. We won’t go through this one in detail but instead assemble our own piece by piece for the application we’re building.
