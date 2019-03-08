@@ -5,16 +5,16 @@ Your team uses Slack for its day-to-day communication and makes use of several t
 1. We’ll open Slack and navigate to a channel. As a slash command, our slack app can be used from any channel.
 2. To trigger the command, we type `/shoutout`.
 3. At this point, if we submitted the command by hitting `Enter` the command would still be send to our application. Since that’s not enough information to capture a real shoutout, we’ll respond to the user by sending back some help information. (`/shoutout`, `Enter`, help displayed)
-4. There’s a noticeable wait here deliberately arranged to demonstrate the “cold start” time associated with launching Lambda functions under certain conditions. We’ll come back to that.
+4. There might be a noticeable wait here which demonstrates the “cold start” time associated with launching Lambda functions under certain conditions. We’ll come back to that.
 5. A user can also get this same help information by entering `/shoutout help` as indicated in the command listing that we respond with.
 5. Our `help` indicates that sending a shoutout requires specifying a user, an abbreviation of a core value, and a comment describing what they did to earn this praise. Let’s try it out.
-6. Our teammate Julie recently proposed a well thought-out plan to replace our complicated and expensive legacy data processing pipeline with simpler and cheaper serverless technologies. You were pretty impressed by this and want to give her a shoutout.
-7. We type in `/shoutout`, add Julie’s username `@julie`, add the core value abbreviation, in this case `TB` for “Think Big”, and lastly, we add a brief comment `Coming up with a great plan to simplify our data pipeline and reduce its cost through the use of serverless technologies.` We’ll then go ahead and submit this. (`Enter`)
+6. Our teammate Alexie recently proposed a well thought-out plan to replace our complicated and expensive legacy data processing pipeline with simpler and cheaper serverless technologies. You were pretty impressed by this and want to give her a shoutout.
+7. We type in `/shoutout`, add Alexie’s username `@Alexie`, add the core value abbreviation, in this case `TB` for “Think Big”, and lastly, we add a brief comment `Coming up with a great plan to simplify our data pipeline and reduce its cost through the use of serverless technologies.` We’ll then go ahead and submit this. (`Enter`)
 8.  The application acknowledges receipt of the instruction and sends a message back and into the channel for all to see. You’ve just issued your first shoutout.
 
 Now that we’ve seen the Shoutouts Slack application in action, let’s step back and look at its architecture using this diagram.
 
-(img)
+![Shoutouts Architecture](https://raw.githubusercontent.com/wiki/jboursiquot/serverless-go-orchestration-on-aws-course/images/Shoutouts.png)
 
 Let’s walk through it together:
 1. The Slack client is where we issue commands from. It can be the desktop or mobile version.
