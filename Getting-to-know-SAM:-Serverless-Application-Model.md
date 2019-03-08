@@ -86,4 +86,4 @@ Outputs:
     Value: !GetAtt HelloWorldFunctionRole.Arn
 ```
 
-This default `template.yaml` file generated sets up some boilerplate to demonstrate how to declare functions and supporting resources. We won’t go through this one in detail but instead assemble our own piece by piece for the application we’re building.
+This default `template.yaml` file generated sets up some boilerplate to demonstrate how to declare functions and supporting resources. We won’t go through this one in detail but instead walk through our own piece by piece for the application we’re building.
