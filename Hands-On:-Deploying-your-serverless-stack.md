@@ -1,5 +1,6 @@
-Now that we know how the Serverless Application Model works, we’ll examine the SAM template for our `Shoutout`application. Head over to [github.com/jboursiquot/serverless-go-orchestration-on-aws] click the `template.yaml`:
+Now that we know how the Serverless Application Model works, we’ll examine the SAM template for our `Shoutout`application. Head over to [github.com/jboursiquot/shoutouts](github.com/jboursiquot/shoutouts) click the `deploy/sam.yaml`:
 
+```yaml
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
@@ -240,10 +241,11 @@ Outputs:
   ShoutoutAPI:
     Description: "API Gateway endpoint URL for Shoutout service"
     Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/shoutout/"
-
+```
 
 Scroll down until you find or simply search for the `ShoutoutHandlerFunction`definition which should look like this:
 
+```yaml
   ShoutoutHandlerFunction:
     Type: AWS::Serverless::Function
     DependsOn: [ShoutoutQueueUrlParameter, ShoutoutRole]
@@ -264,6 +266,7 @@ Scroll down until you find or simply search for the `ShoutoutHandlerFunction`def
         Variables:
           SLACK_TOKEN: !Ref slackToken
           QUEUE_URL: !GetAtt ShoutoutQueueUrlParameter.Value
+```
 
 Let’s examine this function more closely. First the name `ShoutoutHandlerFunction` is an arbitrary one. You can name your resources whatever you like but do make them something meaningful within the context of your template or application.
 
@@ -281,17 +284,20 @@ We’re okay with the minimum amount of memory allocation of 128 MB.
 
 The `Events`portion is where things get a little more interesting. 
 
+```yaml
 	Events:
         SlashCommand:
           Type: Api
           Properties:
             Path: /shoutout
             Method: GET
+```
 
 Here we define a resource of type `Api`which is a shorthand that ends up creating a fully operational AWS API Gateway. We define a route that will respond to a `GET`request to the `/shoutout`path. We’ll need to obtain the API Gateway URL and append this endpoint to it to get the fully-qualified endpoint we’ll need when we configure our Slack integration.
 
 Let’s take a quick look at the `ShoutoutProcessorFunction `. Most of it should look familiar so let’s focus on the `Events`section. Here you’ll notice that we’re declaring that the event source is an SQS queue whose location we obtain from an SQS queue resource we’ve also declared earlier on in this template. Note the `BatchSize`property of 10. This means that every time this function is invoked by AWS Lambda due to messages showing up in the queue, we’ll have anywhere from 1 to 10 of those messages to process, so keep that in mind.
 
+```yaml
   ShoutoutProcessorFunction:
     Type: AWS::Serverless::Function
     DependsOn: ShoutoutRole
@@ -311,6 +317,7 @@ Let’s take a quick look at the `ShoutoutProcessorFunction `. Most of it should
       Environment:
         Variables:
           STATE_MACHINE_ARN: !Ref StateMachine
+```
 
 Lastly, the `Environment`property is where you set environment variables that you need to pass into your function at invocation time. We’ll come back to the `StateMachine` in a bit but for now, let’s see about deploying this stack, shall we?
 
@@ -392,21 +399,17 @@ So does it work? Let’s find out.
 
 Let’s head over to our Slack workspace where we should be able to type `/shoutout` and see that Slack recognizes the command since we’ve already configured the integration a few moments ago. If you hit `Enter` and if all goes well, you will notice a slight delay while the functions go through a cold start but should eventually see output like the following:
 
-This command allows you to give shoutouts to your teammates for living or exemplifying the core values of the organization.
+```
+Shoutouts APP [10:27 AM]
+This command allows you to give shoutouts to your teammates for exemplifying the core values of the organization.
+
 Get help
 `/shoutout help`
-Show ANet's Core Values
+Show Core Values
 `/shoutout help values`
 Give a shoutout
 `/shoutout @username <core-value-abbrev> <comment>`
-List shoutouts (defaults to last 5)
-`/shoutout @username list`
-List shoutouts (limit to last 10)
-`/shoutout @username list limit=10`
-Graph shoutouts (defaults to current year)
-`/shoutout @username graph`
-Graph shoutouts (all of 2018)
-`/shoutout @username graph year=2018`
+```
 
 And there you have it! You’ve configured and deployed your own production-grade serverless application stack.
 
