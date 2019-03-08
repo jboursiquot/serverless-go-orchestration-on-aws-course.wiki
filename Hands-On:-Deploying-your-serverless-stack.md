@@ -1,25 +1,28 @@
-Now that we know how the Serverless Application Model works, we’ll examine the SAM template for our `Shoutout`application. Head over to [github.com/jboursiquot/shoutouts](github.com/jboursiquot/shoutouts) click the `deploy/sam.yaml`:
+Now that we know how the Serverless Application Model works, we’ll examine the SAM template for our `Shoutout`application. Head over to [https://github.com/jboursiquot/shoutouts](https://github.com/jboursiquot/shoutouts) click the `deploy/sam.yaml`:
 
 ```yaml
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: >
-  Shoutout Slack Slash Command
+Description: Shoutouts Slack Slash Command
 
 Parameters:
   slackToken:
-    Type : AWS::SSM::Parameter::Value<String>
-    Default: '/shoutouts/SLACK_TOKEN'
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: '/shoutouts/slack-token'
+  metricNamespace:
+    Type: "String"
+    Default: "Shoutouts"
 
 Globals:
   Api:
     Name: shoutouts-agw
 
 Resources:
-  ShoutoutTable:
+  ShoutoutsTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: Shoutouts
+      BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - 
           AttributeName: ID
@@ -28,44 +31,38 @@ Resources:
           AttributeName: Timestamp
           AttributeType: S
         -
-          AttributeName: TeamID
+          AttributeName: UserID
           AttributeType: S
       KeySchema:
         - 
           AttributeName: ID
           KeyType: HASH
-      ProvisionedThroughput: 
-        ReadCapacityUnits: 5
-        WriteCapacityUnits: 5
       GlobalSecondaryIndexes:
         - 
-          IndexName: shoutoutIndex
+          IndexName: UserIDIndex
           KeySchema: 
             - 
-              AttributeName: TeamID
+              AttributeName: UserID
               KeyType: HASH
             - 
               AttributeName: Timestamp
               KeyType: RANGE
           Projection: 
             ProjectionType: ALL
-          ProvisionedThroughput: 
-            ReadCapacityUnits: 5
-            WriteCapacityUnits: 5
 
-  ShoutoutQueue:
+  ShoutoutsQueue:
     Type: AWS::SQS::Queue
 
-  ShoutoutQueueUrlParameter:
+  ShoutoutsQueueUrlParameter:
     Type: "AWS::SSM::Parameter"
-    DependsOn: ShoutoutQueue
+    DependsOn: ShoutoutsQueue
     Properties:
-      Name: "/shoutouts/QUEUE_URL"
+      Name: "/shoutouts/queue-url"
       Type: "String"
-      Value: !Ref ShoutoutQueue
-      Description: "Shoutout Queue URL"
+      Value: !Ref ShoutoutsQueue
+      Description: "Shoutouts Queue URL"
 
-  ShoutoutRole:
+  ShoutoutsRole:
     Type: AWS::IAM::Role
     Description: Lambda execution role for all lambda functions.
     Properties:
@@ -83,7 +80,7 @@ Resources:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaRole
         - arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole
       Policies:
-      - PolicyName: shoutout-policy
+      - PolicyName: shoutouts-policy
         PolicyDocument:
           Statement:
             - Effect: "Allow"
@@ -97,7 +94,7 @@ Resources:
                 - "sqs:DeleteMessageBatch"
                 - "sqs:SendMessageBatch"
                 - "sqs:SendMessage"
-              Resource: !GetAtt ShoutoutQueue.Arn
+              Resource: !GetAtt ShoutoutsQueue.Arn
             - Effect: "Allow"
               Action:
                 - "dynamodb:Query"
@@ -108,16 +105,16 @@ Resources:
                 - "dynamodb:PutItem"
                 - "dynamodb:UpdateItem"
               Resource:
-                - !GetAtt ShoutoutTable.Arn
-                - !Join [ "/", [!GetAtt ShoutoutTable.Arn, "index", "*" ]]
+                - !GetAtt ShoutoutsTable.Arn
+                - !Join [ "/", [!GetAtt ShoutoutsTable.Arn, "index", "*" ]]
 
   ShoutoutHandlerFunction:
     Type: AWS::Serverless::Function
-    DependsOn: [ShoutoutQueueUrlParameter, ShoutoutRole]
+    DependsOn: [ShoutoutsQueueUrlParameter, ShoutoutsRole]
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutouthandler.zip
-      Handler: shoutouthandler
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/handler.zip
+      Handler: handler
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
@@ -126,19 +123,19 @@ Resources:
           Type: Api
           Properties:
             Path: /shoutout
-            Method: GET
+            Method: POST
       Environment:
         Variables:
           SLACK_TOKEN: !Ref slackToken
-          QUEUE_URL: !GetAtt ShoutoutQueueUrlParameter.Value
+          QUEUE_URL: !GetAtt ShoutoutsQueueUrlParameter.Value
 
   ShoutoutProcessorFunction:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutprocessor.zip
-      Handler: shoutoutprocessor
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/processor.zip
+      Handler: processor
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
@@ -146,53 +143,59 @@ Resources:
         SQSEvent:
           Type: SQS
           Properties:
-            Queue: !GetAtt ShoutoutQueue.Arn
+            Queue: !GetAtt ShoutoutsQueue.Arn
             BatchSize: 10
       Environment:
         Variables:
-          STATE_MACHINE_ARN: !Ref StateMachine
+          STATE_MACHINE_ARN: !Ref ShoutoutsStateMachine
 
   ShoutoutSaverFunction:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutsaver.zip
-      Handler: shoutoutsaver
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/saver.zip
+      Handler: saver
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ShoutoutsTable
 
   ShoutoutMetricsFunction:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutmetrics.zip
-      Handler: shoutoutmetrics
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/metrics.zip
+      Handler: metrics
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
+      Environment:
+        Variables:
+          METRIC_NAMESPACE: !Ref metricNamespace
 
-  ShoutoutCallbackFunction:
+  ShoutoutCallback:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutcallback.zip
-      Handler: shoutoutcallback
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/callback.zip
+      Handler: callback
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
 
-  StateMachine:
+  ShoutoutsStateMachine:
     Type: AWS::StepFunctions::StateMachine
     Properties:
-      StateMachineName: shoutout-processor
+      StateMachineName: shoutouts-processor
       DefinitionString: !Sub
         |-
         {
-          "Comment": "Processes an incoming payload from the Shoutout Slack Slash command.",
+          "Comment": "Processes an incoming payload from the Shoutouts Slack Slash command.",
           "StartAt": "save",
           "Version": "1.0",
           "TimeoutSeconds": 90,
@@ -213,14 +216,14 @@ Resources:
             "callback": {
               "Type": "Task",
               "TimeoutSeconds": 30,
-              "Resource": "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ShoutoutCallbackFunction}",
+              "Resource": "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ShoutoutCallback}",
               "End": true
             }
           }
         }
-      RoleArn: !GetAtt StateMachineRole.Arn
+      RoleArn: !GetAtt ShoutoutsStateMachineRole.Arn
 
-  StateMachineRole:
+  ShoutoutsStateMachineRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -230,7 +233,7 @@ Resources:
             Service: [states.us-east-1.amazonaws.com]
           Action: ['sts:AssumeRole']
       Policies:
-      - PolicyName: shoutout-statemachine-policy
+      - PolicyName: shoutouts-statemachine-policy
         PolicyDocument:
           Statement:
           - Effect: Allow
@@ -238,8 +241,8 @@ Resources:
             Resource: '*' 
 
 Outputs:
-  ShoutoutAPI:
-    Description: "API Gateway endpoint URL for Shoutout service"
+  ShoutoutsAPIEndpoint:
+    Description: "API Gateway endpoint URL for Shoutouts service"
     Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/shoutout/"
 ```
 
@@ -270,19 +273,19 @@ Scroll down until you find or simply search for the `ShoutoutHandlerFunction`def
 
 Let’s examine this function more closely. First the name `ShoutoutHandlerFunction` is an arbitrary one. You can name your resources whatever you like but do make them something meaningful within the context of your template or application.
 
-Next, the `Type: AWS::Serverless::Function`is what tells CloudFormation that this resource is a Lambda function. The `DependsOn`is there to specifically tell CloudFormation that we want to wait until the `ShoutoutQueueUrlParameter`and `ShoutoutRole`resources have been created before this function. You don’t always need to use this technique but it comes in handy when CF cannot quite determine the dependency between resources.
+Next, the `Type: AWS::Serverless::Function` is what tells CloudFormation that this resource is a Lambda function. The `DependsOn` is there to specifically tell CloudFormation that we want to wait until the `ShoutoutQueueUrlParameter` and `ShoutoutRole` resources have been created before this function. You don’t always need to use this technique but it comes in handy when CF cannot quite determine the dependency between resources.
 
 The properties of this function include an explicit `Role` that we’ve defined earlier in the template. Feel free to explore that role later on but for now, know that we need to attach additional policies to the role our functions will use and for that reason, chose not to let SAM implicitly create the roles for us—which is what it would have done if we didn’t do so explicitly here.
 
-The `CodeUri`points to the artifact that we’ll build and zip up for upload.
+The `CodeUri` points to the artifact that we’ll build and zip up for upload.
 
-The `Handler`in this case will be the name of the executable that we package up in the zip file, in this case, `shoutouthandler`. The `Runtime`bit indicates that we want a Go runtime.
+The `Handler` in this case will be the name of the executable that we package up in the zip file, in this case, `handler`. The `Runtime` bit indicates that we want a Go runtime.
 
-`Tracing`set to “Active” here means that with this single flag, we’ve enabled distributed tracing with AWS X-Ray in our app for this function. We’ll see what that translates into on the AWS Console later on but it’s very powerful stuff. 
+`Tracing` set to “Active” here means that with this single flag, we’ve enabled distributed tracing with AWS X-Ray in our app for this function. We’ll see what that translates into on the AWS Console later on but it’s very powerful stuff. 
 
-We’re okay with the minimum amount of memory allocation of 128 MB. 
+We’re okay with the minimum amount of memory allocation of 128 MB. To learn more about resource allocation and pricing in lamnda, see the [AWS Lambda Pricing](https://aws.amazon.com/lambda/pricing/) page.
 
-The `Events`portion is where things get a little more interesting. 
+The `Events` portion is where things get a little more interesting. 
 
 ```yaml
 	Events:
@@ -290,21 +293,21 @@ The `Events`portion is where things get a little more interesting.
           Type: Api
           Properties:
             Path: /shoutout
-            Method: GET
+            Method: POST
 ```
 
-Here we define a resource of type `Api`which is a shorthand that ends up creating a fully operational AWS API Gateway. We define a route that will respond to a `GET`request to the `/shoutout`path. We’ll need to obtain the API Gateway URL and append this endpoint to it to get the fully-qualified endpoint we’ll need when we configure our Slack integration.
+Here we define a resource of type `Api` which is a shorthand that ends up creating a fully operational [AWS API Gateway](https://aws.amazon.com/api-gateway/). We define a route that will respond to a `POST` request to the `/shoutout` path. We’ll need to obtain the API Gateway URL and append this endpoint to it to get the fully-qualified endpoint we’ll need when we configure our Slack integration.
 
-Let’s take a quick look at the `ShoutoutProcessorFunction `. Most of it should look familiar so let’s focus on the `Events`section. Here you’ll notice that we’re declaring that the event source is an SQS queue whose location we obtain from an SQS queue resource we’ve also declared earlier on in this template. Note the `BatchSize`property of 10. This means that every time this function is invoked by AWS Lambda due to messages showing up in the queue, we’ll have anywhere from 1 to 10 of those messages to process, so keep that in mind.
+Let’s take a quick look at the `ShoutoutProcessorFunction `. Most of it should look familiar so let’s focus on the `Events` section. Here you’ll notice that we’re declaring that the event source is an SQS queue whose location we obtain from an SQS queue resource we’ve also declared earlier on in this template. Note the `BatchSize` property of 10. This means that every time this function is invoked by AWS Lambda due to messages showing up in the queue, we’ll have anywhere from 1 to 10 of those messages to process, so keep that in mind.
 
 ```yaml
   ShoutoutProcessorFunction:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutprocessor.zip
-      Handler: shoutoutprocessor
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/processor.zip
+      Handler: processor
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
@@ -312,45 +315,44 @@ Let’s take a quick look at the `ShoutoutProcessorFunction `. Most of it should
         SQSEvent:
           Type: SQS
           Properties:
-            Queue: !GetAtt ShoutoutQueue.Arn
+            Queue: !GetAtt ShoutoutsQueue.Arn
             BatchSize: 10
       Environment:
         Variables:
-          STATE_MACHINE_ARN: !Ref StateMachine
+          STATE_MACHINE_ARN: !Ref ShoutoutsStateMachine
 ```
 
-Lastly, the `Environment`property is where you set environment variables that you need to pass into your function at invocation time. We’ll come back to the `StateMachine` in a bit but for now, let’s see about deploying this stack, shall we?
+Lastly, the `Environment` property is where you set environment variables that you need to pass into your function at invocation time. We’ll come back to the `StateMachine` in a bit but for now, let’s see about deploying this stack, shall we?
 
 — — —
 
-We’ll use the Docker container you downloaded as part of the pre-requisite for this course for the deploy. When we launch the container, we’ll provide a few parameters to be used for our deployment to work properly. Those parameters include:
+If you want to follow along, you'll need to have an AWS account and configure the [AWS CLI](https://aws.amazon.com/cli/) locally with credentials that are allowed to create all the resources we talked about earlier.
 
-- A directory mapping for the source code we checked out earlier
-- `AWS_SECRET_ACCESS_KEY `, `AWS_ACCESS_KEY_ID `and optionally, an `AWS_REGION`as environment variables. The key and secret should be set to those of a user on your AWS account. 
+> The walkthrough assumes a Linux/Unix/MacOS environment but a Windows Subsystem for Linux (WSL) environment is also suitable.
 
-> See Appendix 2 for instructions on setting up a user account with the appropriate access privileges to your AWS account. 
+If you haven't already, clone the Shoutouts project locally from [https://github.com/jboursiquot/shoutouts](https://github.com/jboursiquot/shoutouts).
 
-We’ll launch into our container with the following command:
-
-`$ docker run -it jboursiquot/shoutout -e ...` // TODO get the right incantation here
-
-Once inside the container, we’ll verify that application can build and that our SAM template is valid.
-
+```
 $ make build
+```
 
-The root of our directory contains a Makefile with a `build`target in it which comprises all the `go build` statements we need to compile every single one of our lambdas. If you haven’t used Make before, I highly recommend you learn it. It’s still a valuable tool to know 42 years after its first appearance.
+The root of our directory contains a `Makefile` with a `build` target in it which comprises all the `go build` statements we need to compile every single one of our lambdas. If you haven’t used `Make` before, I highly recommend you learn it. It’s still a valuable tool to know 42 years after its first appearance.
 
-$ sam validate
-2018-12-20 05:44:07 Found credentials in shared credentials file: ~/.aws/credentials
-/Users/jboursiquot/dev/go/src/github.com/jboursiquot/shoutouts/template.yaml is a valid SAM Template
+```
+$ sam validate --template deploy/sam.yaml
+2019-03-08 12:08:08 Found credentials in shared credentials file: ~/.aws/credentials
+/Users/jboursiquot/dev/go/src/github.com/jboursiquot/shoutouts/deploy/sam.yaml is a valid SAM Template
+```
 
-The `sam validate`command will do what it implies but also ensure that there are AWS credentials available in the environment for subsequent commands to work properly.
+The `sam validate` command will do what it implies but also ensure that there are AWS credentials available in the environment for subsequent commands to work properly.
 
 Next, we’ll test all of our Lambda functions using the following:
 
+```
 $ make test
+```
 
-If you take a peek at the Makefile, you’ll see that the `test` target does a couple of things, first it issues a `go test ./...`which runs all the tests for our Go code, and second, it invokes each one of our Lambda functions with a JSON file path which basically allows us to emulate the events that will trigger our functions when they’re out on AWS. We’ll dive a little deeper into how to build and test our functions in the next section but for now, let’s make progress towards deploying this app.
+If you take a peek at the `Makefile`, you’ll see that the `test` target does a couple of things, first it issues a `go test ./...` which runs all the tests for our Go code, and second, it invokes each one of our Lambda functions with a JSON file path which basically allows us to emulate the events that will trigger our functions when they’re out on AWS. We’ll dive a little deeper into how to build and test our functions in the next section but for now, let’s make progress towards deploying this app.
 
 ———
 
@@ -374,7 +376,7 @@ Parameters:
     Type : AWS::SSM::Parameter::Value<String>
     Default: '/shoutouts/slack-token'
 
-Further down into the template, the `slackToken`paremeter can be referenced. For example, when setting the `SLACK_TOKEN` environment variable in our `ShoutoutHandlerFunction`definition:
+Further down into the template, the `slackToken`paremeter can be referenced. For example, when setting the `SLACK_TOKEN` environment variable in our `ShoutoutHandlerFunction` definition:
 
       Environment:
         Variables:
@@ -386,12 +388,12 @@ Okay, now we’re ready to take a stab at our deployment.
 
 Switch back to your shell and into the running Docker container we launched earlier and enter the following command:
 
+```
 $ make deploy
 ...
+```
 
-The `deploy` target triggers a number of steps, including testing, building, packaging, and publishing our application. If all goes well, you should see output similar to below.
-
-$ ...
+The `deploy` target triggers a number of steps, including testing, building, packaging, and publishing our application. 
 
 Now let’s go into our AWS console and see what got created. Navigate to the Lambda area, selection “Applications” and select the name of the “shoutout” application. You can see the list of resources that got created as part of the CloudFormation stack, including our API Gateway, SQS queue, and Lambda functions.
 

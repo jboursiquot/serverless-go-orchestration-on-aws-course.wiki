@@ -8,7 +8,7 @@ func main() {
 }
 ```
 
-We’re making use of the [AWS Lambda SDK for Go] here. Its `lambda`package has a `Start`function that accepts a `handler`interface. Anything we use as a handler must follow these rules:
+We’re making use of the [AWS Lambda SDK for Go] here. Its `lambda` package has a `Start` function that accepts a `handler` interface. Anything we use as a handler must follow these rules:
 
 - handler must be a function
 - handler may take between 0 and two arguments.
@@ -67,9 +67,9 @@ func handler(request events.APIGatewayProxyRequest) (events.APIGatewayProxyRespo
 }
 ```
 
-Our handler is designed to take in an incoming request that’s been proxied through our API Gateway. This means the incoming payload will be of type `events.APIGatewayProxyRequest`. In kind, our response must be of type `events.APIGatewayProxyResponse`so that API Gateway can complete the client’s request.
+Our handler is designed to take in an incoming request that’s been proxied through our API Gateway. This means the incoming payload will be of type `events.APIGatewayProxyRequest`. In kind, our response must be of type `events.APIGatewayProxyResponse` so that API Gateway can complete the client’s request.
 
-Inside of the function itself, we’re doing the work of parsing the Slack command itself to determine what the user’s intent is before formulating a response that we return as a JSON payload. When the user requests `help`or sends an unknown or bad command, this function will immediately return a  payload designed to give the user some usage hints. This is done synchronously. You can see this in `help.go`where in the `execute`method with the following signature:
+Inside of the function itself, we’re doing the work of parsing the Slack command itself to determine what the user’s intent is before formulating a response that we return as a JSON payload. When the user requests `help` or sends an unknown or bad command, this function will immediately return a  payload designed to give the user some usage hints. This is done synchronously. You can see this in `help.go` where in the `execute` method with the following signature:
 
 ```go
 func (c *helpCommand) execute(ctx context.Context) (*shoutouts.SlackResponse, error) {
@@ -77,7 +77,7 @@ func (c *helpCommand) execute(ctx context.Context) (*shoutouts.SlackResponse, er
 }
 ```
 
-Another important feature in that function is what it does with a request that represents an actual shoutout. Look at `cmd/shoutouthandler/shoutout.go`with the `execute` method:
+Another important feature in that function is what it does with a request that represents an actual shoutout. Look at `cmd/shoutouthandler/shoutout.go` with the `execute` method:
 
 ```go
 func (c *shoutoutCommand) execute(ctx context.Context) (*shoutouts.SlackResponse, error) {
@@ -112,7 +112,7 @@ func (c *shoutoutCommand) execute(ctx context.Context) (*shoutouts.SlackResponse
 
 We’re making use of the `sqs`package in the AWS Go SDK to put a message into a queue for another process to handle. I’ll leave you to explore the rest of the code in this Lambda function on your own. 
 
-The next function we’ll look at is our `cmd/shoutoutprocessor/main.go`which handles picking up messages from a queue for processing. We start out in the same way with a `main()`that looks identical to the previous function we looked at. This time, the handler signature looks a little different:
+The next function we’ll look at is our `cmd/shoutoutprocessor/main.go` which handles picking up messages from a queue for processing. We start out in the same way with a `main()`that looks identical to the previous function we looked at. This time, the handler signature looks a little different:
 
 ```go
 func handler(ctx context.Context, sqsEvent events.SQSEvent) error {
@@ -137,16 +137,16 @@ func handler(ctx context.Context, sqsEvent events.SQSEvent) error {
 }
 ```
 
-Here, we’re expecting an `events.SQSEvent`as our second parameter because the processor is invoked by Lambda when there is one or more messages in pre-configured queue. How does Lambda know this? Well, recall back in our SAM template we had a function specification like this:
+Here, we’re expecting an `events.SQSEvent` as our second parameter because the processor is invoked by Lambda when there is one or more messages in pre-configured queue. How does Lambda know this? Well, recall back in our SAM template we had a function specification like this:
 
 ```yaml
   ShoutoutProcessorFunction:
     Type: AWS::Serverless::Function
-    DependsOn: ShoutoutRole
+    DependsOn: ShoutoutsRole
     Properties:
-      Role: !GetAtt ShoutoutRole.Arn
-      CodeUri: build/shoutoutprocessor.zip
-      Handler: shoutoutprocessor
+      Role: !GetAtt ShoutoutsRole.Arn
+      CodeUri: ../build/processor.zip
+      Handler: processor
       Runtime: go1.x
       Tracing: Active
       MemorySize: 128
@@ -154,13 +154,13 @@ Here, we’re expecting an `events.SQSEvent`as our second parameter because the 
         SQSEvent:
           Type: SQS
           Properties:
-            Queue: !GetAtt ShoutoutQueue.Arn
+            Queue: !GetAtt ShoutoutsQueue.Arn
             BatchSize: 10
       Environment:
         Variables:
-          STATE_MACHINE_ARN: !Ref StateMachine
+          STATE_MACHINE_ARN: !Ref ShoutoutsStateMachine
 ```
 
-This resource defined our processor function with one event source, the SQS queue we also defined in the template. That is the same queue we feed shoutout requests into from the code we looked at in `cmd/shoutouthandler/shoutout.go`.
+This resource defined our processor function with one event source, the SQS queue we also defined in the template. That is the same queue we feed shoutout requests into from the code we looked at in `cmd/handler/shoutout.go`.
 
 The processor’s one job is to kick off a multi-step process that includes capturing the shoutout data, collecting some metrics, and finally executing a callback to the remote Slack service, relaying a response to the user that originated the request. We’ll dive deeper into this orchestration a bit later. Right now though, it’s time for you to write a Lambda function of your own.

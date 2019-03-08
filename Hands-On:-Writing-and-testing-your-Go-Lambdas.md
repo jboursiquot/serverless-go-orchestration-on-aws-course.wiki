@@ -75,7 +75,7 @@ func (f *fakeSaver) PutItemWithContext(ctx context.Context, item *dynamodb.PutIt
 }
 ```
 
-There are a few things going on here so let’s break it down. First, notice the package declaration of `package shoutouts_test`which puts this code outside of `package shoutouts`where our actual behavior resides. We do this deliberately sometimes as a means of testing from the outside of the package under test which eliminates the temptation to use non-exported values.
+There are a few things going on here so let’s break it down. First, notice the package declaration of `package shoutouts_test` which puts this code outside of `package shoutouts` where our actual behavior resides. We do this deliberately sometimes as a means of testing from the outside of the package under test which eliminates the temptation to use non-exported values.
 
 Next, let’s look at the `TestSaver` function. It uses a technique called “table-driven testing” which lets you specify multiple test cases in a single variable that we then iterate on during our tests. In this test, we’ve set up two scenarios, to keep things simple for now. The first simulates an error communicating with our data storage API while the second simulates a successful attempt to do so.
 
@@ -89,7 +89,7 @@ FAIL	github.com/jboursiquot/shoutouts/pkg/shoutouts [build failed]
 Error: Tests failed.
 ```
 
-This makes sense because the `shoutouts.NewDynamoDBSaver`function is not yet defined. Let’s do so now. In the same `pkg/shoutouts/saver`folder add a `saver.go`file with the following content:
+This makes sense because the `shoutouts.NewDynamoDBSaver` function is not yet defined. Let’s do so now. In the same `pkg/shoutouts/saver` folder add a `saver.go` file with the following content:
 
 ```go
 package shoutouts
@@ -139,7 +139,7 @@ func (s *DynamoDBSaver) Save(ctx context.Context, shoutout *Shoutout) error {
 }
 ```
 
-As with the test file we looked at earlier, note the package declaration. This one is `shoutouts` and not `shoutouts_test` as we discussed earlier. Next, we see a `saver`interface defined with a single method. The reason for this interface is twofold: first, we know we need to have a client that can talk to DynamoDB eventually and so will need to pass that in at some point when our function gets executed and second, we need a way of unit testing our code without talking to a live DynamoDB API. By making use of an interface, both our “real” code and our test code can pass in an implementation for this interface. The reason for the single method is because that’s the only one that we need for this code to work. There’s no point in mocking the entire DynamoDB API when we’re only using one function in it.
+As with the test file we looked at earlier, note the package declaration. This one is `shoutouts` and not `shoutouts_test` as we discussed earlier. Next, we see a `saver` interface defined with a single method. The reason for this interface is twofold: first, we know we need to have a client that can talk to DynamoDB eventually and so will need to pass that in at some point when our function gets executed and second, we need a way of unit testing our code without talking to a live DynamoDB API. By making use of an interface, both our “real” code and our test code can pass in an implementation for this interface. The reason for the single method is because that’s the only one that we need for this code to work. There’s no point in mocking the entire DynamoDB API when we’re only using one function in it.
 
 ```go
 func (s *DynamoDBSaver) Save(ctx context.Context, shoutout *Shoutout) error
@@ -189,10 +189,10 @@ func main() {
 }
 ```
 
-It’s a relatively short bit of code. Our `main` function should look familiar. It simply uses the AWS Lambda SDK’s `Start`function to pass in a handler which we define as receiving a `context.Context` and a  `*shoutout.Shoutout`value. Remember that this Lambda function will be used in a state machine which will be passing in as input the shoutout that was originally captured and placed in the queue for processing. That JSON payload will automatically be un-marshaled into a `Shoutout`value for us when our saver function is invoked.
+It’s a relatively short bit of code. Our `main` function should look familiar. It simply uses the AWS Lambda SDK’s `Start` function to pass in a handler which we define as receiving a `context.Context` and a  `*shoutout.Shoutout` value. Remember that this Lambda function will be used in a state machine which will be passing in as input the shoutout that was originally captured and placed in the queue for processing. That JSON payload will automatically be un-marshaled into a `Shoutout` value for us when our saver function is invoked.
 
-Inside the `handler` we’re returning that shoutout that was passed in and the result of the `saver.Save`call. That `saver`variable is initialized as part of the `init`function also in this code. If you’re wondering why we set the variables `session`, `dbClient`, and `saver`as package globals, it’s because in theory the Lambda will initialize faster because the global state will be frozen and reused for the next execution of the Lambda function (TODO: Add reference).
+Inside the `handler` we’re returning that shoutout that was passed in and the result of the `saver.Save` call. That `saver` variable is initialized as part of the `init` function also in this code. If you’re wondering why we set the variables `session`, `dbClient`, and `saver`as package globals, it’s because in theory the Lambda will initialize faster because the global state will be frozen and reused for the next execution of the Lambda function (TODO: Add reference).
 
-Another key thing to note here is that this time, we’re initializing a saver with `shoutouts.NewSaver`with an actual DynamoDB client and not a mock like we were doing in our tests. Since the real client will implicitly satisfy the `saver`interface containing the `PutItemWithContext`method, everything will just snap into place.
+Another key thing to note here is that this time, we’re initializing a saver with `shoutouts.NewSaver` with an actual DynamoDB client and not a mock like we were doing in our tests. Since the real client will implicitly satisfy the `saver` interface containing the `PutItemWithContext` method, everything will just snap into place.
 
 That’s all there is to this Lambda function which makes use of our shoutout-saving behavior. Now that we have our function and feeling confident of its correctness based on our tests, in the next section, we’ll see how to include it as part of our orchestration.
