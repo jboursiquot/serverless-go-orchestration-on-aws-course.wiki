@@ -39,7 +39,7 @@ $ tree .
 
 1 directory, 5 files
 ```
-
+> :information_source: You may not have the `tree` command. If you're on a Mac and use Homebrew, install it with `brew install tree`.
 ```
 $ cat template.yaml
 AWSTemplateFormatVersion: '2010-09-09'
