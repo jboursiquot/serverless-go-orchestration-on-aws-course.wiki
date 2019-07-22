@@ -137,8 +137,14 @@ This demonstrates how you can test certain aspects of your Lambda-based developm
 
 In this course, we have deliberately chosen to write and test our Go code by mocking external dependencies such as SQS and DynamoDB for two reasons: 1) good idiomatic Go code leverages interfaces to work with dependencies and 2) there are still too many hurdles associated with developing serverless software locally to make the experience as smooth as it should be despite recent advances. That will certainly change in the future.
 
-```
-:trident: Your turn. The first hands-on exercise you must get through involves using the `sam` tool locally to create a basic project using the `go1.x` as your runtime.
-```
+Complete the exercise below before moving on to the next section on deployment.
 
-Let's now turn our attention to deployment.
+## Exercise 1
+
+The first hands-on exercise you must get through involves using the `sam` tool locally to create a basic project using the `go1.x` as your runtime.
+
+Success Criteria
+
+1. Use `sam` to create a sample project with Go as the runtime.
+2. Start the API locally and either `curl` it or navigate to the endpoint in your browser.
+3. Try modifying the `main.go` file that serves up the response and test the endpoint again to see the results.
