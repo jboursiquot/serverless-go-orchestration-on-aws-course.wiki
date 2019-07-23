@@ -1,6 +1,6 @@
 In this section, we’ll take a closer look at how we orchestrate Lambda functions using Step Functions and SQS. In the last section, we wrote and tested our shoutout-saving function but haven’t included it as part of our application stack yet. Let’s do that now.
 
-Open up the SAM `template.yaml` file and modify it to include this function resource:
+Open up the `deploy/sam.yaml` template and modify it to include this function resource:
 
 ```yaml
   ShoutoutSaverFunction:
@@ -21,7 +21,7 @@ Open up the SAM `template.yaml` file and modify it to include this function reso
 Most of this should look familiar by now. In order to leverage this function however, we need to include it in our existing state machine that processes incoming shoutouts. Let’s see what it looks like now:
 
 ```yaml
-  StateMachine:
+ StateMachine:
     Type: AWS::StepFunctions::StateMachine
     Properties:
       StateMachineName: shoutout-processor
@@ -51,7 +51,7 @@ Most of this should look familiar by now. In order to leverage this function how
       RoleArn: !GetAtt StateMachineRole.Arn
 ```
 
-Step Functions state machines uses the Amazon States Language (ASL) to define steps and how the outputs of these steps flow as inputs to subsequent steps. Each step defines a resource to engage in the completion of the step which can be a Lambda function, a long-running process referred to as an “Activity” which polls for work, or one of several other integrations with AWS services. 
+Step Functions state machines uses the [Amazon States Language (ASL)](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-amazon-states-language.html) to define steps and how the outputs of these steps flow as inputs to subsequent steps. Each step defines a resource to engage in the completion of the step which can be a Lambda function, a long-running process referred to as an “Activity” which polls for work, or one of several other integrations with AWS services. 
 
 In the above definition, our state machine starts at the “metrics” state which is a task that uses the `ShoutoutMetricsFunction`resource we have already defined in the SAM template. The “metrics” state indicates that once it is complete the next state to move to is the “callback” state where here again another Lambda function resource is involved in completing the task. The “callback” state is where the state machine ends however, which makes sense since that is the step where we call on Slack to respond to the user with some indication of success or failure about the capture of their shoutout.
 
@@ -94,9 +94,9 @@ So where then do we put our saving behavior? We could put it after _metrics_ and
       RoleArn: !GetAtt ShoutoutsStateMachineRole.Arn
 ```
 
-Note that we’ve added the `save`step in the list of _States_. The positioning of the `save` step alone isn’t enough to tell the Step Functions that it should be the first step and we must also update the _StartsAt_ attribute of the state machine to indicate as much. This now puts our new function in the processing pipeline for a shoutout.
+Note that we’ve added the `save` step in the list of _States_. The positioning of the `save` step alone isn’t enough to tell the Step Functions that it should be the first step and we must also update the _StartsAt_ attribute of the state machine to indicate as much. This now puts our new function in the processing pipeline for a shoutout.
 
-What triggers this state machine? That’s the job of`ShoutoutProcessor`, the function whose code and SAM template definition we looked at a couple of sections ago. 
+What triggers this state machine? That’s the job of `ShoutoutProcessor`, the function whose code and SAM template definition we looked at a couple of sections ago. 
 
 ```go
 func handler(ctx context.Context, sqsEvent events.SQSEvent) error {
