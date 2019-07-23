@@ -3,15 +3,15 @@ With our template updated, we can modify our packaging process to account for th
 First, we’ll modify our `Makefile` to ensure the new function gets compiled and packaged up for deployment. Modify the `Makefile` so that the `build` target now includes:
 
 ```
-GOOS=linux GOARCH=amd64 go build -v -o ./build/shoutoutsaver ./cmd/shoutoutsaver
+GOOS=linux GOARCH=amd64 go build -v -o ./build/saver ./cmd/saver
 ```
 
-Since our Lambda function’s execution environment is 64 bit Amazon Linux (TODO: Add reference), we want to build our executable for that architecture and OS. In Go, we do so using the `GOOS` and `GOARCH` environment variables during a `go build` invocation. All of our functions should be built with those parameters.
+Since our Lambda function’s execution environment is 64 bit Amazon Linux (see [AWS Lambda Runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)), we want to build our executable for that architecture and OS. In Go, we do so using the `GOOS` and `GOARCH` environment variables during a `go build` invocation. All of our functions should be built with those parameters.
 
 Now let’s also modify the `Makefile` so that the `zip` target also includes the new function:
 
 ```
-@cd ./build && zip shoutoutsaver.zip shoutoutsaver
+@cd ./build && zip saver.zip saver
 ```
 
 Both of those steps ensure that we build and zip the function for upload to S3 during the SAM deployment process. Lastly, we kickstart the whole process with:
