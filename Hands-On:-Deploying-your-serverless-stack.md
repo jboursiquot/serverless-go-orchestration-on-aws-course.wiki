@@ -327,8 +327,8 @@ You will need to have the following variables in your own local enviroment: `GO1
 
 ```
 export GO111MODULE=on
-export BUCKET=jboursiquot-shoutouts
-export SLACK_TOKEN="1234567890"
+export BUCKET=<CHANGEME>-shoutouts
+export SLACK_TOKEN="<CHANGEME>"
 export METRIC_NAMESPACE="Shoutouts"
 ```
 
