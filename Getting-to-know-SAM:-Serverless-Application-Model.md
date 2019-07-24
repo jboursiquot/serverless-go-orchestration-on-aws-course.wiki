@@ -1,5 +1,7 @@
 Serverless applications are more than just functions. The typical serverless application reacts to events from other parts of the infrastructure and needs access to additional resources such as databases and APIs. It is ill-advised to manually handle this coordination. Efficiently managing these configuration concerns requires tooling and that’s where the AWS [Serverless Application Model](https://aws.amazon.com/serverless/sam/) or SAM comes in.
 
+> [Installing the SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html)
+
 AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is an extension of [CloudFormation](https://aws.amazon.com/cloudformation/), AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
 
 ```yaml
