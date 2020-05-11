@@ -1,8 +1,8 @@
-Serverless applications are more than just functions. The typical serverless application reacts to events from other parts of the infrastructure and needs access to additional resources such as databases and APIs. It is ill-advised to manually handle this coordination. Efficiently managing these configuration concerns requires tooling and that’s where the AWS [Serverless Application Model](https://aws.amazon.com/serverless/sam/) or SAM comes in.
+Serverless applications are more than just functions. The typical serverless application reacts to events from other parts of the infrastructure and needs access to additional resources such as databases and APIs. It is ill-advised to manually handle this setup and configuration. Effectively managing these concerns requires tooling and that’s where the AWS [Serverless Application Model](https://aws.amazon.com/serverless/sam/) or SAM comes in.
 
 > [Installing the SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html)
 
-AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is an extension of [CloudFormation](https://aws.amazon.com/cloudformation/), AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
+AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is a shorthand for and an extension of [CloudFormation](https://aws.amazon.com/cloudformation/), AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
 
 ```yaml
 AWSTemplateFormatVersion: '2010-09-09'
@@ -18,28 +18,39 @@ Resources:
 
 The above template defines a `MyFunction` resource as a function whose executable code is stored in a local `build` folder and whose handler `hello` will be called when an event triggers the function’s execution.
 
-The SAM CLI tool makes handling the generation and validation of your SAM templates easier. It also provides a local Lambda-like environment you can use to test your functions locally before deploying them to the cloud. It wraps a few of the AWS CLI commands that use CloudFormation to package and deploy your applications as well. Invoking the SAM CLI tool looks like this:
+The SAM CLI tool makes handling the generation and validation of your SAM templates easier. It also provides a local Lambda-like environment you can use to test your functions before deploying them to the cloud. It wraps a few of the AWS CLI commands that use CloudFormation to package and deploy your applications as well. Invoking the SAM CLI tool looks like this:
+
+> This training is based on SAM CLI version 0.48.0. Exact invocation or output may differ depending on your installed version.
 
 ```
-$ sam init --runtime go1.x --name myproject
-[+] Initializing project structure...
-[SUCCESS] - Read myproject/README.md for further instructions on how to proceed
-[*] Project initialization is now complete
+$ sam init --name myproject --runtime go1.x --app-template hello-world
+Cloning app templates from https://github.com/awslabs/aws-sam-cli-app-templates.git
+
+-----------------------
+Generating application:
+-----------------------
+Name: myproject
+Runtime: go1.x
+Dependency Manager: mod
+Application Template: hello-world
+Output Directory: .
+
+Next steps can be found in the README file at ./myproject/README.md
 ```
 
 ```
-$ cd myproject
+$ tree mysamapp
 
-$ tree .
-.
+mysamapp
 ├── Makefile
 ├── README.md
 ├── hello-world
+│   ├── go.mod
 │   ├── main.go
 │   └── main_test.go
 └── template.yaml
 
-1 directory, 5 files
+1 directory, 6 files
 ```
 
 > :information_source: You may not have the `tree` command. If you're on a Mac and use Homebrew, install it with `brew install tree`.
@@ -126,14 +137,21 @@ $ sam local start-api
 
 > :hourglass_flowing_sand: Note that the first time you do this, the `lambci/lambda:go1.x` Docker container image will have to be downloaded and can take some time.
 
-Let's test this endpoint by using `curl`.
+Before attempting to invoke our function through the local endpoint we'll need to build the it from the project directory.
+
+```
+$ make build
+GOOS=linux GOARCH=amd64 go build -o hello-world/hello-world ./hello-world
+```
+
+Let's now test this endpoint by using `curl`.
 
 ```
 $ curl localhost:3000/hello
-{"message": "hello world"}
+Hello, 71.121.240.113
 ```
 
-This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still very much a work in progress. You should expect to encounter bugs and odd issues during your development if you're relying heavily on local testing.
+This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still a work in progress. You should expect to encounter bugs and odd issues during your development if you're relying heavily on local testing.
 
 > Stay up to date on aws-sam-cli's development here: https://github.com/awslabs/aws-sam-cli.
 
