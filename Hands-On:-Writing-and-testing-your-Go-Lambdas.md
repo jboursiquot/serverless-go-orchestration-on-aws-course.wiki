@@ -8,9 +8,11 @@ The steps involved are:
 5. Update our build process to include the new function
 6. Deploying and debugging as needed
 
+> If you're working with the trainer's complete working solution at this point, go ahead and delete the saver.go and saver_test.go files from the project (or move them to another folder for reference if you'd like). You're going to replicate them in this exercise.
+
 ## Writing tests
 
-We’re going to write a unit test to verify the behavior of our code in isolation from the test of the application. Let’s start by creating a `shoutouts/saver_test.go` file and adding the following code to it:
+We’re going to write a unit test to verify the behavior of our code in isolation from the test of the application. Let’s start by creating a `saver_test.go` file and adding the following code to it:
 
 ```go
 package shoutouts_test
@@ -89,7 +91,6 @@ func (m *mockDynamoDB) PutItemWithContext(ctx aws.Context, item *dynamodb.PutIte
 func (m *mockDynamoDB) QueryWithContext(aws.Context, *dynamodb.QueryInput, ...request.Option) (*dynamodb.QueryOutput, error) {
 	return m.queryOut, m.err
 }
-
 ```
 
 There are a few things going on here so let’s break it down. First, notice the package declaration of `package shoutouts_test` which puts this code outside of `package shoutouts` where our actual behavior resides. We do this deliberately sometimes as a means of testing from the outside of the package under test which eliminates the temptation to use non-exported values.
@@ -106,7 +107,7 @@ FAIL	github.com/jboursiquot/shoutouts [build failed]
 Error: Tests failed.
 ```
 
-This makes sense because the `shoutouts.NewSaver` function is not yet defined. Let’s do so now. In the same `shoutouts/saver` folder add a `saver.go` file with the following content:
+This makes sense because the `shoutouts.NewSaver` function is not yet defined. Let’s do so now. Add a `saver.go` file to the root of the project with the following content:
 
 ```go
 package shoutouts
