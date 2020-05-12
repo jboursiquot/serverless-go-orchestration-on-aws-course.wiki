@@ -317,7 +317,7 @@ Let’s take a quick look at the `ShoutoutProcessorFunction`. Most of it should 
 
 Lastly, the `Environment` property is where you set environment variables that you need to pass into your function at deploy time. We’ll come back to the `StateMachine` in a bit but for now, let’s see about deploying this stack, shall we?
 
-## Building & Testing
+## Building & Testing (Hands On)
 
 If you want to follow along, you'll need to have an AWS account and configure the [AWS CLI](https://aws.amazon.com/cli/) locally with credentials that are allowed to create all the resources we talked about earlier.
 
@@ -355,7 +355,7 @@ The `sam validate` command will do what it implies but also ensure that there ar
 
 > :bulb: During local testing, you can also invoke Lambda functions with a JSON file path which basically allows you to emulate the events that will trigger your functions when they’re out on AWS. Check the [sam local generate-event](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-local-generate-event.html) documentation.
 
-## Deploying
+## Deploying (Hands On)
 
 Before we can build the project for deployment, we need to ensure certain configuration values are present in the environment, starting with the name of the S3 bucket where we'll upload our packaged code for Lambda to execute. 
 
@@ -377,7 +377,7 @@ $ make bucket
 
 Next we'll need to configure a Slack app because we’ll need some information from Slack to properly configure our own application.
 
-### Configure Slack Integration (Part 1)
+### Configure Slack Integration - Part 1 (Hands On)
 
 Before we can create a Slack integration, Slack requires that we set up an App.
 
@@ -486,7 +486,7 @@ In the `Environment` section notice how we instruct CloudFormation to "resolve" 
 
 Okay, now we’re ready to take a stab at our deployment.
 
-### Deploying with SAM
+### Deploying with SAM (Hands On)
 
 Switch back to your shell and issue the following command:
 
@@ -511,7 +511,7 @@ You can see the complete list of resources that were deployed as part of this st
 
 So does it work? Let’s find out.
 
-#### Configure Slack Integration (Part 2)
+#### Configure Slack Integration - Part 2 (Hands On)
 
 Let's head back to the Slack app we were configuring before. 
 

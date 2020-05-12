@@ -8,9 +8,20 @@ The steps involved are:
 5. Update our build process to include the new function
 6. Deploying and debugging as needed
 
-> If you're working with the trainer's complete working solution at this point, go ahead and delete the saver.go and saver_test.go files from the project (or move them to another folder for reference if you'd like). You're going to replicate them in this exercise.
+## Writing tests (Hands On)
 
-## Writing tests
+### Setup
+
+To get the most out of this hands-on exercise, you will switch to the `hands-on-saver` branch of the project's repository:
+
+```
+$ git fetch --all
+$ git checkout hands-on-saver
+```
+
+The version of the project in this branch omits the saving (to DynamoDB) behavior that our solution relies on. You are going to replicate them here.
+
+### Let's Go!
 
 We’re going to write a unit test to verify the behavior of our code in isolation from the test of the application. Let’s start by creating a `saver_test.go` file and adding the following code to it:
 

@@ -96,31 +96,30 @@ So where then do we put our saving behavior? We could put it after _metrics_ and
 
 Note that we’ve added the `save` step in the list of _States_. The positioning of the `save` step alone isn’t enough to tell the Step Functions that it should be the first step and we must also update the _StartsAt_ attribute of the state machine to indicate as much. This now puts our new function in the processing pipeline for a shoutout.
 
-What triggers this state machine? That’s the job of `ShoutoutProcessor`, the function whose code and SAM template definition we looked at a couple of sections ago. 
+What triggers this state machine? That’s the job of `SQSProcessor` (see `processor.go`): 
 
 ```go
-func handler(ctx context.Context, sqsEvent events.SQSEvent) error {
-	for _, message := range sqsEvent.Records {
+func (p *SQSProcessor) Process(ctx context.Context, event *events.SQSEvent) error {
+	for _, message := range event.Records {
 		log.Printf("Processing message %s | %s", message.MessageId, message.Body)
 
 		in := sfn.StartExecutionInput{
 			Input:           aws.String(message.Body),
-			StateMachineArn: aws.String(getStateMachineARN()),
+			StateMachineArn: aws.String(os.Getenv("STATE_MACHINE_ARN")),
 		}
 
-		out, err := sfnClient.StartExecutionWithContext(ctx, &in)
+		out, err := p.sfn.StartExecutionWithContext(ctx, &in)
 		if err != nil {
 			return fmt.Errorf("Failed to start state machine execution: %s", err)
 		}
 
 		log.Printf("Started State Machine execution | ARN: %s", *out.ExecutionArn)
-
 	}
 
 	return nil
 }
 ```
 
-This processor picks up the messages that `ShoutoutHandler` drops in the SQS queue and in turn triggers the execution of the state machine, passing in the shoutout payload which in turn becomes the input to the first step (_save_) of the state machine.
+This processor picks up the messages that `Handler` (see `handler.go`) drops in the SQS queue and in turn triggers the execution of the state machine, passing in the shoutout payload which in turn becomes the input to the first step (_save_) of the state machine.
 
 In the next section, we’ll bring it all together and deploy our updated stack to AWS.
