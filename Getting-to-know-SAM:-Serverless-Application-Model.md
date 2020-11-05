@@ -124,25 +124,35 @@ Commands:
                   Lambda functions.
 ```
 
-Based on the help documentation provided for `sam local`, the `start-api` command is what we'll need in order to emulate the API Gateway proxy that triggers the `HelloWorldFunction` defined in the SAM template.
+Based on the help documentation provided for `sam local`, the `start-api` command is what we'll need in order to emulate the API Gateway proxy that triggers the `HelloWorldFunction` defined in the SAM template. Before we can start a local API to interact with we'll need to build the app. The `Makefile` produced by the `sam` CLI has a default target that does just that:
 
-After issuing the command, you should see that `sam` starts a local environment you can send HTTP requests to at your localhost on port 3000.
+```
+$ make
+sam build
+Building codeuri: hello-world/ runtime: go1.x metadata: {} functions: ['HelloWorldFunction']
+Running GoModulesBuilder:Build
+
+Build Succeeded
+
+Built Artifacts  : .aws-sam/build
+Built Template   : .aws-sam/build/template.yaml
+
+Commands you can use next
+=========================
+[*] Invoke Function: sam local invoke
+[*] Deploy: sam deploy --guided
+```
+
+Not we can start our local server:
 
 ```
 $ sam local start-api
-2019-07-22 12:18:10 Mounting HelloWorldFunction at http://127.0.0.1:3000/hello [GET]
-2019-07-22 12:18:10 You can now browse to the above endpoints to invoke your functions. You do not need to restart/reload SAM CLI while working on your functions, changes will be reflected instantly/automatically. You only need to restart SAM CLI if you update your AWS SAM template
-2019-07-22 12:18:10  * Running on http://127.0.0.1:3000/ (Press CTRL+C to quit)
+Mounting HelloWorldFunction at http://127.0.0.1:3000/hello [GET]
+You can now browse to the above endpoints to invoke your functions. You do not need to restart/reload SAM CLI while working on your functions, changes will be reflected instantly/automatically. You only need to restart SAM CLI if you update your AWS SAM template
+2020-11-05 10:28:26  * Running on http://127.0.0.1:3000/ (Press CTRL+C to quit)
 ```
 
 > :hourglass_flowing_sand: Note that the first time you do this, the `lambci/lambda:go1.x` Docker container image will have to be downloaded and can take some time.
-
-Before attempting to invoke our function through the local endpoint we'll need to build the it from the project directory.
-
-```
-$ make build
-GOOS=linux GOARCH=amd64 go build -o hello-world/hello-world ./hello-world
-```
 
 Let's now test this endpoint by using `curl`.
 
@@ -151,7 +161,7 @@ $ curl localhost:3000/hello
 Hello, 71.121.240.113
 ```
 
-This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still a work in progress. You should expect to encounter bugs and odd issues during your development if you're relying heavily on local testing.
+This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still a work in progress, and not every service is supported for local development. That means that ultimately, you'll want to actually deploy and test against a dev or staging environment as part of the production readiness workflow.
 
 > Stay up to date on aws-sam-cli's development here: https://github.com/awslabs/aws-sam-cli.
 
