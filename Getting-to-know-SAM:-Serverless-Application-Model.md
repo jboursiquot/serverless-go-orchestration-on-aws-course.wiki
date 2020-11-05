@@ -23,25 +23,25 @@ The SAM CLI tool makes handling the generation and validation of your SAM templa
 > This training is based on SAM CLI version 1.7.0. The exact invocation or output may differ depending on your installed version.
 
 ```
-$ sam init --name myproject --runtime go1.x --app-template hello-world
+$ sam init --name samapp --runtime go1.x --app-template hello-world
 Cloning app templates from https://github.com/awslabs/aws-sam-cli-app-templates.git
 
 -----------------------
 Generating application:
 -----------------------
-Name: myproject
+Name: samapp
 Runtime: go1.x
 Dependency Manager: mod
 Application Template: hello-world
 Output Directory: .
 
-Next steps can be found in the README file at ./myproject/README.md
+Next steps can be found in the README file at ./samapp/README.md
 ```
 
 ```
-$ tree mysamapp
+$ tree samapp
 
-mysamapp
+samapp
 ├── Makefile
 ├── README.md
 ├── hello-world
@@ -60,9 +60,9 @@ $ cat template.yaml
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  myproject
+  samapp
 
-  Sample SAM Template for myproject
+  Sample SAM Template for samapp
 
 # More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
 Globals:
