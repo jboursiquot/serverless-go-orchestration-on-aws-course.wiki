@@ -161,7 +161,7 @@ $ curl localhost:3000/hello
 Hello, 71.121.240.113
 ```
 
-This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still a work in progress, and not every service is supported for local development. That means that ultimately, you'll want to actually deploy and test against a dev or staging environment as part of the production readiness workflow.
+This demonstrates how you can test certain aspects of your Lambda-based development locally. That said, the tooling is still a work in progress, and not every service is supported for local development. This means that ultimately, you'll want to actually deploy and test against a dev or staging environment as part of the production readiness workflow.
 
 > Stay up to date on aws-sam-cli's development here: https://github.com/awslabs/aws-sam-cli.
 
