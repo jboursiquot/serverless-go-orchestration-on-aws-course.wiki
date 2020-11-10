@@ -234,7 +234,7 @@ Outputs:
 
 ```
 
-First item to take notice of is the transform statement near the top of the document: `Transform: AWS::Serverless-2016-10-3`. This tells the CloudFormation service that there will be some shorthands in this template that it needs to "unpack" so to speak. In that sense, SAM is really nothing more than a less verbose way of defining AWS resources inside of a plain old CloudFormation stack.
+The first item to take notice of is the transform statement near the top of the document: `Transform: AWS::Serverless-2016-10-3`. This tells the CloudFormation service that there will be some shorthands in this template that it needs to "unpack" so to speak. In that sense, SAM is really nothing more than a less verbose way of defining AWS resources inside of a plain old CloudFormation stack.
 
 > Pro Tip: Learn [CloudFormation](https://aws.amazon.com/cloudformation/) to understand how Infrastructure as Code (IaC) works. Other tools such as [Terraform](https://www.terraform.io), the [Serverless Framework](https://www.serverless.com/), and AWS [CDK](https://aws.amazon.com/cdk/) are all designed to make IaC a better option than clicking around on the AWS Console.
 
@@ -276,7 +276,7 @@ The `Handler` in this case will be the name of the executable that we package up
 
 `Tracing` set to “Active” here means that with this single flag, we’ve enabled distributed tracing with AWS X-Ray in our app for this function. We’ll see what that translates into on the AWS Console later on but it’s very powerful stuff. 
 
-We’re okay with the minimum amount of memory allocation of 128 MB. To learn more about resource allocation and pricing in lamnda, see the [AWS Lambda Pricing](https://aws.amazon.com/lambda/pricing/) page.
+We’re okay with the minimum amount of memory allocation of 128 MB. To learn more about resource allocation and pricing in lambda, see the [AWS Lambda Pricing](https://aws.amazon.com/lambda/pricing/) page.
 
 The `Events` portion is where things get a little more interesting. 
 
@@ -317,7 +317,7 @@ Let’s take a quick look at the `ShoutoutProcessorFunction`. Most of it should 
 
 Lastly, the `Environment` property is where you set environment variables that you need to pass into your function at deploy time. We’ll come back to the `StateMachine` in a bit but for now, let’s see about deploying this stack, shall we?
 
-## Building & Testing (Hands On)
+## Building & Testing (Hands-On)
 
 If you want to follow along, you'll need to have an AWS account and configure the [AWS CLI](https://aws.amazon.com/cli/) locally with credentials that are allowed to create all the resources we talked about earlier.
 
@@ -333,7 +333,7 @@ Next, we’ll trigger a test inside the project folder. This will have Go downlo
 $ make test
 ```
 
-If you take a peek at the `Makefile`, you’ll see that the `test` target which runs out Go tests (`go test -race -v ./...`).
+If you take a peek at the `Makefile`, you’ll see that the `test` target which runs our Go tests (`go test -race -v ./...`).
 
 The root of our directory contains a `Makefile` with a `build` target in it which comprises all the `go build` statements we need to compile every single one of our lambdas. If you haven’t used `Make` before, I highly recommend you learn it. It’s still a valuable tool to know 42+ years after its first appearance.
 
@@ -343,7 +343,7 @@ Let's ensure we're able to successfully compile all the Go code in the project:
 $ make build
 ```
 
-Next, we'll validate the SAM template, a process which ensures we don't have malformed items or errors in our CloudFormation resource definitions.
+Next, we'll validate the SAM template, a process that ensures we don't have malformed items or errors in our CloudFormation resource definitions.
 
 ```
 $ sam validate --template deploy/sam.yaml
@@ -355,7 +355,7 @@ The `sam validate` command will do what it implies but also ensure that there ar
 
 > :bulb: During local testing, you can also invoke Lambda functions with a JSON file path which basically allows you to emulate the events that will trigger your functions when they’re out on AWS. Check the [sam local generate-event](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-local-generate-event.html) documentation.
 
-## Deploying (Hands On)
+## Deploying (Hands-On)
 
 Before we can build the project for deployment, we need to ensure certain configuration values are present in the environment, starting with the name of the S3 bucket where we'll upload our packaged code for Lambda to execute. 
 
@@ -375,13 +375,13 @@ $ make bucket
 
 > If you encounter AWS CLI errors, ensure you've properly configured it or launch the setup with `aws configure` in your shell.
 
-Next we'll need to configure a Slack app because we’ll need some information from Slack to properly configure our own application.
+Next, we'll need to configure a Slack app because we’ll need some information from Slack to properly configure our own application.
 
-### Configure Slack Integration - Part 1 (Hands On)
+### Configure Slack Integration - Part 1 (Hands-On)
 
-Before we can create a Slack integration, Slack requires that we set up an App.
+Before we can create a Slack integration, Slack requires that we set up an App. It is recommended that you create a new Slack Workspace for your development and testing.
 
-> The app does not need to be public for what we need to do here so ignore anything having to do with "Distribuion" on the Slack app console.
+> The app does not need to be public for what we need to do here so ignore anything having to do with "Distribution" on the Slack app console.
 
 1. Navigate to [api.slack.com/apps](https://api.slack.com/apps) and click **Create New App**.
 2. Give your app a name (e.g. Shoutouts) and select a Development Workspace from which you'll be invoking this app.
@@ -403,7 +403,7 @@ We never want to commit sensitive information directly in our code. We also want
 
 We have some configuration data we'd like to store (more on that later) but our Slack token is a rather special kind of configuration in that it's rather sensitive. We'll opt to store non-sensitive configuration data in SSM Parameter Store while using Secrets Manager for the more sensitive items.
 
-We could manually store our newly-generated Slack token in the AWS Secrets Manager console but we'll leverage Infrastructure as Code techniques here again to do that work and ensure it's reproducible and self-documenting.
+We could manually store our newly-generated Slack token in the AWS Secrets Manager console but we'll leverage Infrastructure as Code techniques to do that work and ensure it's reproducible and self-documenting.
 
 Let's take a look at `deploy/params.yaml`.
 
@@ -442,7 +442,7 @@ Resources:
 
 The gist here is that we're creating an `SSM::Parameter` resource where we're storing the namespace of the metrics we'll be collecting in our app (more on that later) and we're also creating a `SecretsManager::Secret` to house our Slack token. When we deploy this stack with CloudFormation we'll provide the values for the `metricNamespace` and the `slackToken` template parameters.
 
-> The metric namespace paramerter has a default named "Shoutouts" that you can override with an environment variable as well (i.e. METRIC_NAMESPACE).
+> The metric namespace parameter has a default named "Shoutouts" that you can override with an environment variable as well (i.e. METRIC_NAMESPACE).
 
 Deploy the stack with the following command:
 
@@ -486,7 +486,7 @@ In the `Environment` section notice how we instruct CloudFormation to "resolve" 
 
 Okay, now we’re ready to take a stab at our deployment.
 
-### Deploying with SAM (Hands On)
+### Deploying with SAM (Hands-On)
 
 Switch back to your shell and issue the following command:
 
