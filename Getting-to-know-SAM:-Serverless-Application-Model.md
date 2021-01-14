@@ -20,7 +20,7 @@ The above template defines a `MyFunction` resource as a function whose executabl
 
 The SAM CLI tool makes handling the generation and validation of your SAM templates easier. It also provides a local Lambda-like environment you can use to test your functions before deploying them to the cloud. It wraps a few of the AWS CLI commands that use CloudFormation to package and deploy your applications as well. Invoking the SAM CLI tool looks like this:
 
-> This training is based on SAM CLI version 1.7.0. The exact invocation or output may differ depending on your installed version.
+> This training is based on SAM CLI version 1.15.0. The exact invocation or output may differ depending on your installed version.
 
 ```
 $ sam init --name samapp --runtime go1.x --app-template hello-world
