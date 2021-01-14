@@ -23,7 +23,7 @@ The SAM CLI tool makes handling the generation and validation of your SAM templa
 > This training is based on SAM CLI version 1.15.0. The exact invocation or output may differ depending on your installed version.
 
 ```
-$ sam init --name samapp --runtime go1.x --app-template hello-world
+$ sam init --name samapp --runtime go1.x --package-type Zip --app-template hello-world
 Cloning app templates from https://github.com/awslabs/aws-sam-cli-app-templates.git
 
 -----------------------
