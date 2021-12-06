@@ -19,7 +19,7 @@ $ git fetch --all
 $ git checkout hands-on-saver
 ```
 
-The version of the project in this branch omits the saving (to DynamoDB) behavior that our solution relies on. You are going to replicate them here.
+The version of the project in this branch omits the saving (to DynamoDB) behavior that our solution relies on. You are going to replicate that here.
 
 ### Let's Go!
 
@@ -183,6 +183,8 @@ type DynamoDBPuter interface {
 ```
 
 The reason for this interface is twofold: first, we know we need to have a client that can talk to DynamoDB eventually and so will need to pass that in at some point when our function gets executed and second, we need a way of unit testing our code without talking to a live DynamoDB API. By making use of an interface, both our “real” code and our test code can pass in an implementation for this interface. The reason for the single method is because that’s the only one that we need for this code to work. There’s no point in mocking the entire DynamoDB API when we’re only using one function in it.
+
+> Our "mock" is more of a "stub" here but we’re using the term "mock" to mean that we’re not actually talking to DynamoDB.
 
 Our `Saver` struct needs a DynamoDB client to function and that's there the `DynamoDBPuter` interface comes in. When we initialize a new `Saver` using `NewSaver(c DynamoDBPuter)`, we'll pass in something that satisfies the `DynamoDBPuter` interface whether that argument be a real DynamoDB client or a mock implementation (see `mockDynamoDB` in `saver_test.go`).
 
