@@ -2,6 +2,8 @@ Serverless applications are more than just functions. The typical serverless app
 
 > [Installing the SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html)
 
+## Templates
+
 AWS SAM is an open-source framework you can use to define your serverless application stack. It is comprised of a template specification and a command line tool. The template specification is a shorthand for and an extension of [CloudFormation](https://aws.amazon.com/cloudformation/), AWS’ infrastructure provisioning and management tool. An example SAM template looks like the following:
 
 ```yaml
@@ -21,6 +23,10 @@ The above template defines a `MyFunction` resource as a function whose executabl
 The SAM CLI tool makes handling the generation and validation of your SAM templates easier. It also provides a local Lambda-like environment you can use to test your functions before deploying them to the cloud. It wraps a few of the AWS CLI commands that use CloudFormation to package and deploy your applications as well. Invoking the SAM CLI tool looks like this:
 
 > This training is based on SAM CLI version 1.36.0. Exact invocation or output may differ depending on your installed version.
+
+## Initialize a SAM project
+
+We can initialize a SAM project by running the `sam init` command.
 
 ```
 $ sam init --name samapp --runtime go1.x --package-type Zip --app-template hello-world
@@ -123,6 +129,8 @@ This default `template.yaml` file generated sets up some boilerplate to demonstr
 
 > :information_source: Curious about the different Architecture options for Lambda? Check out [Lambda instruction set architectures](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html) and in particular, the [Advantages of using arm64 architecture](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html#:~:text=Lambda%20functions%20that%20use%20arm64,video%20encoding%2C%20and%20simulation%20workloads).
 
+## Testing Locally
+
 The `aws-sam-cli` tool allows you to test your Lambda functions locally by leveraging Docker to execute your function code in a Lambda-like environment. Let's see how this works.
 
 ```
@@ -151,29 +159,7 @@ Based on the help documentation provided for `sam local`, the `start-api` comman
 
 After issuing the command, you should see that `sam` starts a local environment you can send HTTP requests to at your localhost on port 3000.
 
-```
-$ sam local start-api
-Mounting HelloWorldFunction at http://127.0.0.1:3000/hello [GET]
-You can now browse to the above endpoints to invoke your functions. You do not need to restart/reload SAM CLI while working on your functions, changes will be reflected instantly/automatically. You only need to restart SAM CLI if you update your AWS SAM template
-2021-12-05 18:12:27  * Running on http://127.0.0.1:3000/ (Press CTRL+C to quit)
-```
-$ make
-sam build
-Building codeuri: hello-world/ runtime: go1.x metadata: {} functions: ['HelloWorldFunction']
-Running GoModulesBuilder:Build
-
-Build Succeeded
-
-Built Artifacts  : .aws-sam/build
-Built Template   : .aws-sam/build/template.yaml
-
-Commands you can use next
-=========================
-[*] Invoke Function: sam local invoke
-[*] Deploy: sam deploy --guided
-```
-
-Not we can start our local server:
+Before we start the local API server, we'll need to build the application.
 
 ```
 $ make build
@@ -197,6 +183,15 @@ Commands you can use next
 
 > :hourglass_flowing_sand: Note that the first time you do this, the `lambci/lambda:go1.x` Docker container image will have to be downloaded and can take some time.
 
+Now that we have our application built, we can start the local API server.
+
+```
+$ sam local start-api
+Mounting HelloWorldFunction at http://127.0.0.1:3000/hello [GET]
+You can now browse to the above endpoints to invoke your functions. You do not need to restart/reload SAM CLI while working on your functions, changes will be reflected instantly/automatically. You only need to restart SAM CLI if you update your AWS SAM template
+2021-12-05 18:12:27  * Running on http://127.0.0.1:3000/ (Press CTRL+C to quit)
+```
+
 Let's now test this endpoint by using `curl`.
 
 ```
@@ -215,7 +210,9 @@ In this course, we have deliberately chosen to write and test our Go code by moc
 1. Good idiomatic Go code leverages interfaces to work with dependencies
 2. There are still too many hurdles associated with developing serverless software locally to make the experience as smooth as it should be despite recent advances. This has and will continue to get better.
 
-Next, we'll deploy our function to AWS.
+## Deploying to AWS
+
+Next, we'll deploy to AWS using the guided approach which will ask us a few questions about our stack so that the right arguments and configurations are supplied to the `sam` CLI.
 
 ```
 $ sam deploy --guided
