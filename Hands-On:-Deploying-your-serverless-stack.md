@@ -550,6 +550,6 @@ List shoutouts for a user
 
 And there you have it! You’ve configured and deployed your own production-grade serverless application stack.
 
-> Head over to the AWS Lambda console and browse the list of functions, the logs, and the metrics captured for our recent invokations from Slack.
+>:bulb: Head over to the AWS Lambda console and browse the list of functions, the logs, and the metrics captured for our recent invokations from Slack.
 
 Now let’s see what’s involved in writing our Go-based Lambda functions.
