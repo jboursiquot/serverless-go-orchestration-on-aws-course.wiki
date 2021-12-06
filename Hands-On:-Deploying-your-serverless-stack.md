@@ -264,7 +264,7 @@ Scroll down until you find or simply search for the `ShoutoutHandlerFunction` de
           TABLE_NAME: !Ref ShoutoutsTable
 ```
 
-Let’s examine this function more closely. First, the name `ShoutoutHandlerFunction` is an arbitrary one. It represents the "logical ID" CloudFormation gives to your resources inside the template. You can name your resources whatever you like but do make them something meaningful within the context of your template or application.
+Let’s examine this function more closely. First, the name `ShoutoutHandlerFunction` is an arbitrary one. It represents the "logical ID" CloudFormation gives to your resources inside the template. You can name your resources whatever you like but do make them something meaningful within the context of your template and application.
 
 Next, the `Type: AWS::Serverless::Function` is what tells CloudFormation that this resource is a Lambda function. The `DependsOn` is there to specifically tell CloudFormation that we want to wait until the `ShoutoutQueueUrlParameter` and `ShoutoutRole` resources have been created before this function. You don’t always need to use this technique but it comes in handy when CF cannot quite determine the dependency between resources (see [DependsOn](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-dependson.html)).
 
@@ -346,9 +346,12 @@ $ make build
 Next, we'll validate the SAM template, a process that ensures we don't have malformed items or errors in our CloudFormation resource definitions.
 
 ```
-$ sam validate --template deploy/sam.yaml
-2020-05-12 10:08:08 Found credentials in shared credentials file: ~/.aws/credentials
-/Users/jboursiquot/dev/go/src/github.com/jboursiquot/shoutouts/deploy/sam.yaml is a valid SAM Template
+$ make validate 
+```
+```
+sam validate --template deploy/sam.yaml
+2021-12-05 20:36:00 Loading policies from IAM...
+2021-12-05 20:36:01 Finished loading policies from IAM.
 ```
 
 The `sam validate` command will do what it implies but also ensure that there are AWS credentials available in the environment for subsequent commands to work properly.
@@ -521,10 +524,15 @@ Let's head back to the Slack app we were configuring before.
 4. Add a short description (e.g. "Send a shoutout")
 5. Toggle `Escape channels, users, and links` on.
 6. Click `Save` to save your changes.
+7. Select "Install App" from the left menu and install the app in your workspace.
 
 > Feel free to configure other settings for the app (e.g. icons, etc.).
 
-Let’s head over to our Slack workspace where we should be able to type `/shoutout` and see that Slack recognizes the command since we’ve already configured the integration a few moments ago. If you hit `Enter` and if all goes well, you will notice a slight delay while the functions go through a cold start but should eventually see output like the following:
+Once installed, let’s head over to our Slack workspace where we should be informed that the app is ready to go.
+
+![Slack app installed](https://raw.githubusercontent.com/wiki/jboursiquot/serverless-go-orchestration-on-aws-course/images/slack-app-installed.png)
+
+We type `/shoutout` and see that Slack recognizes the command since we’ve already configured the integration a few moments ago. If you hit `Enter` and if all goes well, you will notice a slight delay while the functions go through a cold start but should eventually see output like the following:
 
 ```
 Shoutouts APP [10:27 AM]
@@ -541,5 +549,7 @@ List shoutouts for a user
 ```
 
 And there you have it! You’ve configured and deployed your own production-grade serverless application stack.
+
+> Head over to the AWS Lambda console and browse the list of functions, the logs, and the metrics captured for our recent invokations from Slack.
 
 Now let’s see what’s involved in writing our Go-based Lambda functions.
