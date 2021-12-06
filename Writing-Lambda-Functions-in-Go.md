@@ -8,7 +8,7 @@ func main() {
 }
 ```
 
-We’re making use of the [AWS Lambda SDK for Go](https://pkg.go.dev/github.com/aws/aws-lambda-go@v1.6.0/lambda?tab=doc) here. Its `lambda` package has a `Start` function that accepts a `handler` interface. Anything we use as a handler must follow these rules:
+We’re making use of the [AWS Lambda SDK for Go](https://pkg.go.dev/github.com/aws/aws-lambda-go/lambda?tab=doc) here. Its `lambda` package has a `Start` function that accepts a `handler` interface. Anything we use as a handler must follow these rules:
 
 - handler must be a function
 - handler may take between 0 and two arguments.
@@ -93,7 +93,7 @@ func (h *Handler) Handle(ctx context.Context, request *events.APIGatewayProxyReq
 
 Our handler is designed to take in an incoming request that’s been proxied through our API Gateway. This means the incoming payload will be of type `events.APIGatewayProxyRequest`. In kind, our response must be of type `events.APIGatewayProxyResponse` so that API Gateway can complete the client’s request.
 
-Inside of the function itself, we’re doing the work of parsing the Slack command itself to determine what the user’s intent is before formulating a response that we return as a JSON payload. When the user requests `help` or sends an unknown or bad command, this function will immediately return a payload designed to give the user some usage hints. This is done synchronously. You can see this in `help_command.go` where in the `execute` method with the following signature:
+Inside of the function itself, we’re doing the work of parsing the Slack command to determine what the user’s intent is before formulating a response that we return as a JSON payload. When the user requests `help` or sends an unknown or bad command, this function will immediately return a payload designed to give the user some usage hints. This is done synchronously. You can see this in `help_command.go` where in the `execute` method with the following signature:
 
 ```go
 func (c *helpCommand) execute(ctx context.Context) (*SlackResponse, error) {
