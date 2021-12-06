@@ -24,7 +24,7 @@ The `deploy` target will implicitly kick off the `package` step which will do `t
 
 Let’s pop over to the AWS console to ensure our CloudFormation stack is in an `UPDATE_COMPLETE` state and if so, issue a new shoutout from our Slack workspace.
 
-> Issue a shoutout, possible delay if Lambda hasn't launched the `handler` function in a while.
+> Issue a shoutout. There might be a small delay due to cold starts if Lambda hasn't launched the `handler` function in a while.
 
 With the callback having worked, we return to the console and navigate to the Step Functions interface where we can see what the last execution of our `shoutout-processor` state machine looks like. Click into the latest execution and hopefully it’s all green, indicating that everything worked as intended.
 
