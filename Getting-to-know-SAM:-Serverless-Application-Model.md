@@ -355,6 +355,14 @@ Hello, 18.232.50.177
 
 Time to get our hands dirty. Complete the exercise below before moving on to the next section on deployment.
 
+## Inspecting our CloudFormation stack
+
+The sam CLI does a good job of showing the CloudFormation stack events as the deploy happens and of subsequently showing us the Cloud resources that are created but you can also get this information from the CloudFormation console.
+
+Navigate to your AWS account's console, search for CloudFormation to get the its console and click the "sam-app" stack for details on the stack, including the resources that were generated.
+
+![Stack resources](https://raw.githubusercontent.com/wiki/jboursiquot/serverless-go-orchestration-on-aws-course/images/samapp-cf-resources.png)
+
 ## Exercise 1
 
 The first hands-on exercise you must get through involves using the `sam` tool locally to create a basic project using the `go1.x` as your runtime.
