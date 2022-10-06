@@ -330,7 +330,7 @@ If you haven't already, clone the *Shoutouts* project locally from [https://gith
 Next, we’ll trigger a test inside the project folder. This will have Go download all the project dependencies and of course, test all the code that make up our Lambda functions
 
 ```
-$ make test
+make test
 ```
 
 If you take a peek at the `Makefile`, you’ll see that the `test` target which runs our Go tests (`go test -race -v ./...`).
@@ -340,18 +340,19 @@ The root of our directory contains a `Makefile` with a `build` target in it whic
 Let's ensure we're able to successfully compile all the Go code in the project:
 
 ```
-$ make build
+make build
 ```
 
 Next, we'll validate the SAM template, a process that ensures we don't have malformed items or errors in our CloudFormation resource definitions.
 
 ```
-$ make validate 
+make validate 
 ```
 ```
 sam validate --template deploy/sam.yaml
-2021-12-05 20:36:00 Loading policies from IAM...
-2021-12-05 20:36:01 Finished loading policies from IAM.
+2022-10-05 23:01:36 Loading policies from IAM...
+2022-10-05 23:01:39 Finished loading policies from IAM.
+$PATH/shoutouts/deploy/sam.yaml is a valid SAM Template
 ```
 
 The `sam validate` command will do what it implies but also ensure that there are AWS credentials available in the environment for subsequent commands to work properly.
@@ -370,11 +371,13 @@ export BUCKET=<CHANGEME>-shoutouts
 
 > :bulb: Want an easy way to manage your environment variables per project? Check out [direnv](https://direnv.net/).
 
-If haven't already created your S3 bucket, the following Make command uses your newly defined `BUCKET` environment variable to do so:
+If you haven't already created your S3 bucket, the following Make command uses your newly defined `BUCKET` environment variable to do so:
 
 ```
-$ make bucket
+make bucket
 ```
+
+> Note that S3 bucket names are globally-unique. If you encounter an error during bucket creation, make sure you're using something unique as a bucket name.
 
 > If you encounter AWS CLI errors, ensure you've properly configured it or launch the setup with `aws configure` in your shell.
 
@@ -387,13 +390,14 @@ Before we can create a Slack integration, Slack requires that we set up an App. 
 > The app does not need to be public for what we need to do here so ignore anything having to do with "Distribution" on the Slack app console.
 
 1. Navigate to [api.slack.com/apps](https://api.slack.com/apps) and click **Create New App**.
-2. Give your app a name (e.g. Shoutouts) and select a Development Workspace from which you'll be invoking this app.
-3. Scroll down and copy the “Validation Token” value. We’ll need to configure our deployment.
+2. Select "From scratch" option
+3. Give your app a name (e.g. Shoutouts) and select a Development Workspace from which you'll be invoking this app.
+4. Scroll down and copy the “Verification Token” value. We’ll need to configure our deployment.
 
-To make the validation token easy to refer to later, add the token to your environment like so:
+To make the verification token easy to refer to later, add it to your environment like so:
 
 ```
-$ export SLACK_TOKEN="<CHANGEME>"
+export SLACK_TOKEN="<CHANGEME>"
 ```
 
 > :warning: Never bake secrets into your code.
@@ -450,7 +454,7 @@ The gist here is that we're creating an `SSM::Parameter` resource where we're st
 Deploy the stack with the following command:
 
 ```
-$ make params
+make params
 ```
 
 This command will use the `SLACK_TOKEN` and `METRIC_NAMESPACE` values found in your environment.
@@ -494,7 +498,7 @@ Okay, now we’re ready to take a stab at our deployment.
 Switch back to your shell and issue the following command:
 
 ```
-$ make deploy
+make deploy
 ...
 ```
 
