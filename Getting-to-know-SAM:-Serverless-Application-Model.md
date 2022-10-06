@@ -29,10 +29,16 @@ The SAM CLI tool makes handling the generation and validation of your SAM templa
 We can initialize a SAM project by running the `sam init` command.
 
 ```
-$ sam init --name samapp --runtime go1.x --package-type Zip --app-template hello-world
+sam init --name samapp --runtime go1.x --package-type Zip --app-template hello-world --tracing
 ```
 ```
-Cloning from https://github.com/aws/aws-sam-cli-app-templates
+Based on your selections, the only Template available is Hello World Example.
+We will proceed to selecting the Template as Hello World Example.
+
+Based on your selections, the only dependency manager available is mod.
+We will proceed copying the template using mod.
+
+Cloning from https://github.com/aws/aws-sam-cli-app-templates (process may take a moment)
 
     -----------------------
     Generating application:
@@ -44,22 +50,25 @@ Cloning from https://github.com/aws/aws-sam-cli-app-templates
     Application Template: hello-world
     Output Directory: .
 
-    Next application steps can be found in the README file at ./myproject/README.md
+    Next steps can be found in the README file at ./samapp/README.md
 
 
     Commands you can use next
     =========================
     [*] Create pipeline: cd samapp && sam pipeline init --bootstrap
+    [*] Validate SAM template: sam validate
     [*] Test Function in the Cloud: sam sync --stack-name {stack-name} --watch
 ```
 
 ```
-$ tree samapp
+tree samapp
 ```
 ```
 samapp
 ├── Makefile
 ├── README.md
+├── events
+│   └── event.json
 ├── hello-world
 │   ├── go.mod
 │   ├── go.sum
@@ -67,7 +76,7 @@ samapp
 │   └── main_test.go
 └── template.yaml
 
-1 directory, 7 files
+2 directories, 8 files
 ```
 
 > :information_source: You may not have the `tree` command. If you're on a Mac and use Homebrew, install it with `brew install tree`.
@@ -75,7 +84,7 @@ samapp
 > :information_source: Complete [SAM CLI Reference](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-command-reference.html).
 
 ```
-$ cat template.yaml
+cat template.yaml
 ```
 ```yaml
 AWSTemplateFormatVersion: '2010-09-09'
@@ -89,6 +98,9 @@ Description: >
 Globals:
   Function:
     Timeout: 5
+    Tracing: Active
+  Api:
+    TracingEnabled: True
 
 Resources:
   HelloWorldFunction:
@@ -99,7 +111,6 @@ Resources:
       Runtime: go1.x
       Architectures:
         - x86_64
-      Tracing: Active # https://docs.aws.amazon.com/lambda/latest/dg/lambda-x-ray.html
       Events:
         CatchAll:
           Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
@@ -134,7 +145,7 @@ This default `template.yaml` file generated sets up some boilerplate to demonstr
 The `aws-sam-cli` tool allows you to test your Lambda functions locally by leveraging Docker to execute your function code in a Lambda-like environment. Let's see how this works.
 
 ```
-$ sam local --help
+sam local --help
 ```
 ```
 Usage: sam local [OPTIONS] COMMAND [ARGS]...
@@ -161,12 +172,13 @@ After issuing the command, you should see that `sam` starts a local environment 
 
 Before we start the local API server, we'll need to build the application.
 
+> :warning: Ensure you have Docker running before the next step.
+
 ```
-$ make build
+make build
 ```
 ```
-sam build
-Building codeuri: /Users/jboursiquot/go/src/github.com/jboursiquot/samapp/hello-world runtime: go1.x metadata: {} architecture: x86_64 functions: ['HelloWorldFunction']
+Building codeuri: /Users/jboursiquot/go/src/github.com/jboursiquot/samapp/hello-world runtime: go1.x metadata: {} architecture: x86_64 functions: HelloWorldFunction
 Running GoModulesBuilder:Build
 
 Build Succeeded
@@ -176,6 +188,7 @@ Built Template   : .aws-sam/build/template.yaml
 
 Commands you can use next
 =========================
+[*] Validate SAM template: sam validate
 [*] Invoke Function: sam local invoke
 [*] Test Function in the Cloud: sam sync --stack-name {stack-name} --watch
 [*] Deploy: sam deploy --guided
@@ -186,7 +199,7 @@ Commands you can use next
 Now that we have our application built, we can start the local API server.
 
 ```
-$ sam local start-api
+sam local start-api
 Mounting HelloWorldFunction at http://127.0.0.1:3000/hello [GET]
 You can now browse to the above endpoints to invoke your functions. You do not need to restart/reload SAM CLI while working on your functions, changes will be reflected instantly/automatically. You only need to restart SAM CLI if you update your AWS SAM template
 2021-12-05 18:12:27  * Running on http://127.0.0.1:3000/ (Press CTRL+C to quit)
@@ -195,7 +208,7 @@ You can now browse to the above endpoints to invoke your functions. You do not n
 Let's now test this endpoint by using `curl`.
 
 ```
-$ curl localhost:3000/hello
+curl localhost:3000/hello
 ```
 ```
 Hello, 71.121.240.113
@@ -215,7 +228,7 @@ In this course, we have deliberately chosen to write and test our Go code by moc
 Next, we'll deploy to AWS using the guided approach which will ask us a few questions about our stack so that the right arguments and configurations are supplied to the `sam` CLI.
 
 ```
-$ sam deploy --guided
+sam deploy --guided
 ```
 
 > The `--guided` flag will allow you to interactively configure the deployment process.
@@ -231,13 +244,13 @@ Configuring SAM deploy
 	Stack Name [sam-app]:
 	AWS Region [us-east-1]:
 	#Shows you resources changes to be deployed and require a 'Y' to initiate deploy
-	Confirm changes before deploy [y/N]: y
+	Confirm changes before deploy [y/N]:
 	#SAM needs permission to be able to create roles to connect to the resources in your template
-	Allow SAM CLI IAM role creation [Y/n]: y
+	Allow SAM CLI IAM role creation [Y/n]:
 	#Preserves the state of previously provisioned resources when an operation fails
-	Disable rollback [y/N]: n
+	Disable rollback [y/N]:
 	HelloWorldFunction may not have authorization defined, Is this okay? [y/N]: y
-	Save arguments to configuration file [Y/n]: y
+	Save arguments to configuration file [Y/n]:
 	SAM configuration file [samconfig.toml]:
 	SAM configuration environment [default]:
 
@@ -251,13 +264,13 @@ Configuring SAM deploy
 	Learn more about samconfig.toml syntax at
 	https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-config.html
 
-Uploading to sam-app/366a761024d84c4bc7f5807377fa17ac  4447531 / 4447531  (100.00%)
+Uploading to sam-app/4b6f9a1007ba665b779f1583e7a7b0d4  4760083 / 4760083  (100.00%)
 
 	Deploying with following values
 	===============================
 	Stack name                   : sam-app
 	Region                       : us-east-1
-	Confirm changeset            : True
+	Confirm changeset            : False
 	Disable rollback             : False
 	Deployment s3 bucket         : aws-sam-cli-managed-default-samclisourcebucket-8qv4i8iwhkrr
 	Capabilities                 : ["CAPABILITY_IAM"]
@@ -266,80 +279,67 @@ Uploading to sam-app/366a761024d84c4bc7f5807377fa17ac  4447531 / 4447531  (100.0
 
 Initiating deployment
 =====================
-Uploading to sam-app/fc23a0590cf2135e7872023666890d15.template  1188 / 1188  (100.00%)
+Uploading to sam-app/38e9569da2fc43ece71023f81f44827e.template  1272 / 1272  (100.00%)
 
 Waiting for changeset to be created..
-
 CloudFormation stack changeset
----------------------------------------------------------------------------------------------------------------------------------
-Operation                        LogicalResourceId                ResourceType                     Replacement
----------------------------------------------------------------------------------------------------------------------------------
-+ Add                            HelloWorldFunctionCatchAllPerm   AWS::Lambda::Permission          N/A
-                                 issionProd
-+ Add                            HelloWorldFunctionRole           AWS::IAM::Role                   N/A
-+ Add                            HelloWorldFunction               AWS::Lambda::Function            N/A
-+ Add                            ServerlessRestApiDeployment47f   AWS::ApiGateway::Deployment      N/A
-                                 c2d5f9d
-+ Add                            ServerlessRestApiProdStage       AWS::ApiGateway::Stage           N/A
-+ Add                            ServerlessRestApi                AWS::ApiGateway::RestApi         N/A
----------------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Operation                                      LogicalResourceId                              ResourceType                                   Replacement
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
++ Add                                          HelloWorldFunctionCatchAllPermissionProd       AWS::Lambda::Permission                        N/A
++ Add                                          HelloWorldFunctionRole                         AWS::IAM::Role                                 N/A
++ Add                                          HelloWorldFunction                             AWS::Lambda::Function                          N/A
++ Add                                          ServerlessRestApiDeployment47fc2d5f9d          AWS::ApiGateway::Deployment                    N/A
++ Add                                          ServerlessRestApiProdStage                     AWS::ApiGateway::Stage                         N/A
++ Add                                          ServerlessRestApi                              AWS::ApiGateway::RestApi                       N/A
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-Changeset created successfully. arn:aws:cloudformation:us-east-1:191848360966:changeSet/samcli-deploy1638751610/9f69fc4d-19e2-4763-a950-12484c7299f7
+Changeset created successfully. arn:aws:cloudformation:us-east-1:191848360966:changeSet/samcli-deploy1665026712/f726cc45-b69a-4792-813d-f2fb8f70f374
 
 
-Previewing CloudFormation changeset before deployment
-======================================================
-Deploy this changeset? [y/N]: y
+2022-10-05 22:25:26 - Waiting for stack create/update to complete
 
-2021-12-05 19:47:07 - Waiting for stack create/update to complete
-
-CloudFormation events from stack operations
----------------------------------------------------------------------------------------------------------------------------------
-ResourceStatus                   ResourceType                     LogicalResourceId                ResourceStatusReason
----------------------------------------------------------------------------------------------------------------------------------
-CREATE_IN_PROGRESS               AWS::IAM::Role                   HelloWorldFunctionRole           -
-CREATE_IN_PROGRESS               AWS::IAM::Role                   HelloWorldFunctionRole           Resource creation Initiated
-CREATE_COMPLETE                  AWS::IAM::Role                   HelloWorldFunctionRole           -
-CREATE_IN_PROGRESS               AWS::Lambda::Function            HelloWorldFunction               -
-CREATE_IN_PROGRESS               AWS::Lambda::Function            HelloWorldFunction               Resource creation Initiated
-CREATE_COMPLETE                  AWS::Lambda::Function            HelloWorldFunction               -
-CREATE_IN_PROGRESS               AWS::ApiGateway::RestApi         ServerlessRestApi                -
-CREATE_IN_PROGRESS               AWS::ApiGateway::RestApi         ServerlessRestApi                Resource creation Initiated
-CREATE_COMPLETE                  AWS::ApiGateway::RestApi         ServerlessRestApi                -
-CREATE_IN_PROGRESS               AWS::ApiGateway::Deployment      ServerlessRestApiDeployment47f   -
-                                                                  c2d5f9d
-CREATE_IN_PROGRESS               AWS::Lambda::Permission          HelloWorldFunctionCatchAllPerm   Resource creation Initiated
-                                                                  issionProd
-CREATE_IN_PROGRESS               AWS::Lambda::Permission          HelloWorldFunctionCatchAllPerm   -
-                                                                  issionProd
-CREATE_COMPLETE                  AWS::ApiGateway::Deployment      ServerlessRestApiDeployment47f   -
-                                                                  c2d5f9d
-CREATE_IN_PROGRESS               AWS::ApiGateway::Deployment      ServerlessRestApiDeployment47f   Resource creation Initiated
-                                                                  c2d5f9d
-CREATE_IN_PROGRESS               AWS::ApiGateway::Stage           ServerlessRestApiProdStage       -
-CREATE_IN_PROGRESS               AWS::ApiGateway::Stage           ServerlessRestApiProdStage       Resource creation Initiated
-CREATE_COMPLETE                  AWS::ApiGateway::Stage           ServerlessRestApiProdStage       -
-CREATE_COMPLETE                  AWS::Lambda::Permission          HelloWorldFunctionCatchAllPerm   -
-                                                                  issionProd
-CREATE_COMPLETE                  AWS::CloudFormation::Stack       sam-app                          -
----------------------------------------------------------------------------------------------------------------------------------
-
+CloudFormation events from stack operations (refresh every 0.5 seconds)
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ResourceStatus                                 ResourceType                                   LogicalResourceId                              ResourceStatusReason
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CREATE_IN_PROGRESS                             AWS::CloudFormation::Stack                     sam-app                                        User Initiated
+CREATE_IN_PROGRESS                             AWS::IAM::Role                                 HelloWorldFunctionRole                         -
+CREATE_IN_PROGRESS                             AWS::IAM::Role                                 HelloWorldFunctionRole                         Resource creation Initiated
+CREATE_COMPLETE                                AWS::IAM::Role                                 HelloWorldFunctionRole                         -
+CREATE_IN_PROGRESS                             AWS::Lambda::Function                          HelloWorldFunction                             -
+CREATE_IN_PROGRESS                             AWS::Lambda::Function                          HelloWorldFunction                             Resource creation Initiated
+CREATE_COMPLETE                                AWS::Lambda::Function                          HelloWorldFunction                             -
+CREATE_IN_PROGRESS                             AWS::ApiGateway::RestApi                       ServerlessRestApi                              -
+CREATE_IN_PROGRESS                             AWS::ApiGateway::RestApi                       ServerlessRestApi                              Resource creation Initiated
+CREATE_COMPLETE                                AWS::ApiGateway::RestApi                       ServerlessRestApi                              -
+CREATE_IN_PROGRESS                             AWS::Lambda::Permission                        HelloWorldFunctionCatchAllPermissionProd       -
+CREATE_IN_PROGRESS                             AWS::ApiGateway::Deployment                    ServerlessRestApiDeployment47fc2d5f9d          -
+CREATE_IN_PROGRESS                             AWS::Lambda::Permission                        HelloWorldFunctionCatchAllPermissionProd       Resource creation Initiated
+CREATE_IN_PROGRESS                             AWS::ApiGateway::Deployment                    ServerlessRestApiDeployment47fc2d5f9d          Resource creation Initiated
+CREATE_COMPLETE                                AWS::ApiGateway::Deployment                    ServerlessRestApiDeployment47fc2d5f9d          -
+CREATE_IN_PROGRESS                             AWS::ApiGateway::Stage                         ServerlessRestApiProdStage                     -
+CREATE_IN_PROGRESS                             AWS::ApiGateway::Stage                         ServerlessRestApiProdStage                     Resource creation Initiated
+CREATE_COMPLETE                                AWS::ApiGateway::Stage                         ServerlessRestApiProdStage                     -
+CREATE_COMPLETE                                AWS::Lambda::Permission                        HelloWorldFunctionCatchAllPermissionProd       -
+CREATE_COMPLETE                                AWS::CloudFormation::Stack                     sam-app                                        -
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 CloudFormation outputs from deployed stack
-------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Outputs
-------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Key                 HelloWorldFunctionIamRole
 Description         Implicit IAM Role created for Hello World function
-Value               arn:aws:iam::191848360966:role/sam-app-HelloWorldFunctionRole-12VYFDHJHOVS0
+Value               arn:aws:iam::191848360966:role/sam-app-HelloWorldFunctionRole-9TQQ4I91G6UI
 
 Key                 HelloWorldAPI
 Description         API Gateway endpoint URL for Prod environment for First Function
-Value               https://9oocpd1du9.execute-api.us-east-1.amazonaws.com/Prod/hello/
+Value               https://cn2emsmc54.execute-api.us-east-1.amazonaws.com/Prod/hello/
 
 Key                 HelloWorldFunction
 Description         First Lambda Function ARN
-Value               arn:aws:lambda:us-east-1:191848360966:function:sam-app-HelloWorldFunction-u2hdisZZadMG
-------------------------------------------------------------------------------------------------------------------------------------
+Value               arn:aws:lambda:us-east-1:191848360966:function:sam-app-HelloWorldFunction-H4gJTQcxvQC8
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Successfully created/updated stack - sam-app in us-east-1
 ```
@@ -347,10 +347,10 @@ Successfully created/updated stack - sam-app in us-east-1
 Once we have a successful deployment, we'll curl the API endpoint and hopefully see the a similar response to the one we got while testing locally.
 
 ```
-$ curl https://9oocpd1du9.execute-api.us-east-1.amazonaws.com/Prod/hello/
+curl https://cn2emsmc54.execute-api.us-east-1.amazonaws.com/Prod/hello/
 ```
 ```
-Hello, 18.232.50.177
+Hello, 54.210.208.134
 ```
 
 Time to get our hands dirty. Complete the exercise below before moving on to the next section on deployment.
