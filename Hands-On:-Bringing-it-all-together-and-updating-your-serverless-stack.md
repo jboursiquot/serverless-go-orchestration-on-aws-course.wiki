@@ -17,7 +17,7 @@ Now let’s also modify the `Makefile` so that the `zip` target also includes th
 Both of those steps ensure that we build and zip the function for upload to S3 during the SAM deployment process. Lastly, we kickstart the whole process with:
 
 ```
-$ make deploy
+make deploy
 ```
 
 The `deploy` target will implicitly kick off the `package` step which will do `test`, `build`, and `zip` before packaging and deploying with the `sam` CLI tool. 
