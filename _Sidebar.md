@@ -7,6 +7,7 @@
 * [Hands On: Writing and testing your Go Lambdas][testlambda]
 * [Orchestrating Lambda with Step Functions and SQS][orch]
 * [Hands On: Bringing it all together and updating your serverless stack][alltogether]
+* [Extending with Stateful Services][extending]
 * [Appendix A: Additional Exercises][exercises]
 
 [home]:https://github.com/jboursiquot/serverless-go-orchestration-on-aws-course/wiki
@@ -26,5 +27,7 @@
 [orch]:https://github.com/jboursiquot/serverless-go-orchestration-on-aws-course/wiki/Orchestrating-Lambda-with-Step-Functions-and-SQS
 
 [alltogether]:https://github.com/jboursiquot/serverless-go-orchestration-on-aws-course/wiki/Hands-On:-Bringing-it-all-together-and-updating-your-serverless-stack
+
+[extending]:https://github.com/jboursiquot/serverless-go-orchestration-on-aws-course/wiki/Extending-With-Stateful-Services
 
 [exercises]:https://github.com/jboursiquot/serverless-go-orchestration-on-aws-course/wiki/Appendix-A:-Additional-Exercises
